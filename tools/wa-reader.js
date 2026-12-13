@@ -145,7 +145,7 @@ const PRICE_ONLY = /^[\d.\s]*(?:و\s*نص|و\s*ربع|ونص|وربع)?[\d.\s]*(
 /* ---------- تجهيز سطر قبل parseLine ---------- */
 const CONTAINER = /(?:^|\s)(?:سطل|سظل|سطول|كرتون[ةه]?|كراتين|جاط|جاطات|(?<!خيار\s*(?:بيبي\s*)?)(?:قناني|قنين[ةه])|(?<!مشوي\s*)تنك[ةه]?(?!\s*مشوي)|مرتبان(?!\s*صيني))(?=\s|\d|$)/g;
 const HAS_CONTAINER = /(?:^|\s)(?:سطل|سظل|سطول|جاط|جاطات)(?=\s|\d|$)/;
-const EXTRA = /(?:^|\s)(?:ikram|اكرام|كبير|صغير|عين[ةه]|ذمم|مستعمل|تجاري|عرض|بدل|مع\s+كياس|\+\s*كيس|بدون\s+[فق]اتور[ةه])(?=\s|$)|بيد\s+\S+.*$|مسجلهم.*$|من\s+الوحدات.*$/gi;
+const EXTRA = /(?:^|\s)(?:ikram|اكرام|كبير|صغير|عين[ةه]|ذمم|مستعمل|تجاري|عرض|بدل|مع\s+كياس|\+\s*كيس|بدون\s+[فق]اتور[ةه])(?=\s|$)|(?:^|\s)بيد\s+\S+.*$|مسجلهم.*$|من\s+الوحدات.*$/gi;
 const UNIT_TOK = 'كيلو|كغم|كغ|كجم|لتر|غرام|غم|غ|ك';
 /* تسميات تعلمتها من كشوفاتك المراجعة (نص الشات وتفريغ الصور) */
 function nameRules(s, photo) {
@@ -154,7 +154,26 @@ function nameRules(s, photo) {
        .replace(/مشرح\s+اسود/g, 'اسود مشرح')
        .replace(/علب[ةه]\s+اثينا\s+حب(?:\s+علب[ةه])?/g, 'حب اثينا 2.5ك')
        .replace(/كل[اى]?م?اتا\s+يوناني|كلمتا\s+يوناني/g, 'يوناني')
-       .replace(/جرجير(\s+تنك)?\s+(?:ال)?مفلح/g, 'جرجير$1');                 /* «جرجير المفلح تنك» = جرجير (مش حب مفلح) */
+       .replace(/جرجير(\s+تنك)?\s+(?:ال)?مفلح/g, 'جرجير$1')                  /* «جرجير المفلح تنك» = جرجير (مش حب مفلح) */
+       /* «بيبي زجاج المفلح» / «خيار مفلح قزاز» = خيار قزاز (حبة) */
+       .replace(/(?:بيبي|خيار)\s+(?:زجاج|قزاز)(?:\s+(?:ال)?مفلح)?|خيار\s+(?:ال)?مفلح\s+(?:قزاز|زجاج)/g, 'خيار قزاز')
+       /* «مرتبين» = 2 (مقدوس اكسترا مش قاعدة: مرة مكدوس ومرة سوبر) */
+       .replace(/(^|\s)مرتب(?:ا)?ين(?=\s|$)/g, '$1 2 ')
+       /* أخطاء كتابة: كرسدي/كروسدي، فاارغ، بندوره محففه، كياس، درة */
+       .replace(/(^|\s)ك(?:ر|رو)سدي(?=\s|$)/g, '$1كروسيدي').replace(/فاا+رغ/g, 'فارغ').replace(/كراا+تين/g, 'كراتين').replace(/محفف[ةه]/g, 'مجففة').replace(/بدون\s+زيت/g, ' ')
+       .replace(/(?<!مع)(^|\s)كياس(?=\s|$)/g, '$1اكياس').replace(/(^|\s)در[ةه](?=\s|\d|$)/g, '$1ذرة').replace(/كً/g, 'ك')
+       /* «نمرة ٨» = درجة الزيتون (مش العدد)، و«شطة وعسل» = اسم المورد */
+       .replace(/(^|\s)نمر[ةه]\s*\d+/g, '$1').replace(/^(?=.*(?:كروسيدي|نصوحي))(.*)$/, (m, a) => a.replace(/شط[ةه]\s*و\s*عسل/g, ' '))
+       /* «جزر دوائر» = جزر (مش لفت دوائر) */
+       .replace(/جزر\s+دوائر/g, 'جزر')
+       /* «جاط فارغ ٢٥ مربع» (عمار) = جاط فارغ 4ك */
+       .replace(/جاط\s+فارغ\s+(\d+)\s+مربع/g, 'جاط فارغ $1 4ك')
+       /* غلن/جلن هالبينو أو برجر = 2.5ك */
+       .replace(/هلابي+نو/g, 'هلابينو')
+       .replace(/((?:هلابينو|هالبينو|برجر)[^\d]*?(?:\s\d+)?)\s*(?:غلان|غلن|جلن|جلان)(?=\s|$)/g, '$1 2.5ك')
+       /* الاسباني بالكرتونة: مشرح = مفلح مشرح 9.36ك، حب = حب مفلح 10ك (إذا ما في حجم) */
+       .replace(/^(?=.*اسباني)(?=.*مشرح)(?=.*(?:كرتون|كراتين))(?!.*(?:علب|حب[ةه]))(?!.*[\d٠-٩]\s*(?:ك|كيلو|كغ)(?![\u0600-\u06FF]))(.*)$/, (m, a) => a.replace(/(?:مشرح\s+اسباني|اسباني\s+مشرح|اسباني|مشرح)(?:\s+(?:شادي|بندق|ايمن))*/g, ' ').replace(/^/, 'مفلح مشرح ') + ' 9.36ك')
+       .replace(/^(?=.*اسباني)(?=.*حب(?:\s|$))(?=.*(?:كرتون|كراتين))(?!.*(?:علب|حب[ةه]|حبات))(?!.*[\d٠-٩]\s*(?:ك|كيلو|كغ)(?![\u0600-\u06FF]))(.*)$/, (m, a) => a.replace(/\+?\s*(?:حب\s+اسباني|اسباني\s+حب)(?:\s+(?:ال)?مفلح)?/g, ' ').replace(/^/, 'حب مفلح ') + ' 10ك');
   /* «سلطة فليفلة» بالرسايل = سلطة حلوة (بالفواتير اسمها بيضل زي ما هو) */
   s = s.replace(photo ? /سلط[ةه]\s+حلو[ةه](?:\s+فلفل)?/g : /سلط[ةه]\s+(?:حلو[ةه](?:\s+فلفل)?|فليفل[ةه])/g, 'سلطة حلوة');
   return s;
@@ -180,6 +199,12 @@ function prepLine(line) {
   s = s.replace(/مشرخ/g, 'مشرح').replace(/(^|\s)(مع\s+|محشي\s+|ب(?:ال)?)حزر(?=\s|\d|$)/g, '$1$2جزر')
        .replace(/(^|\s)ال?فلح(?=\s|$)/g, '$1المفلح').replace(/مكسكي/g, 'مكسيكي')
        .replace(/([؀-ۿ\d])\.(?=\s|$)/g, '$1').replace(/(?:^|\s)(?:بل\s*مي|بالمي|بالمية)(?=\s|$)/g, ' ');
+  /* «عبيد» / «(عبيد)» = سعر التريلة (قرار قصي 20/11) — مش جزء من اسم الصنف */
+  let obeid = false;
+  /* مصدر الاسباني («بندق» «شادي» «ايمن») بيحدد السعر (بندق 17.5): بنحفظه قبل ما ينشال من الاسم */
+  const spSrc = /اسباني/.test(s) ? ((s.match(/(?:^|\s|\()(شادي|بندق|ايمن)(?=\s|\)|$)/) || [])[1] || '') : '';
+  const spanish = /اسباني/.test(s);
+  s = s.replace(/\(\s*عبيد\s*\)|(^|\s)عبيد(?=\s|\d|$)/g, (m, b) => { obeid = true; return (b || '') + ' '; });
   /* «مشرح المفلح كرتون ١ ١٠ك» = كرتونة مفلح مشرح 9.36ك */
   s = s.replace(/(?:^|\s)(?:مشرح\s+المفلح|مفلح\s+مشرح)(.*?)(^|\s|\d)10(?:ك|كيلو)(?=\s|$)/, (m, mid, b) => ` مفلح مشرح${mid}${b}9.36ك`);
   /* «مقدوس تواصي … ٤ك» = مكدوس سوبر 4ك؛ تواصي بحجم 1ك/2ك/500غ = مكدوس عادي (من كل تسجيلاتك من تموز) */
@@ -201,6 +226,8 @@ function prepLine(line) {
   s = s.replace(/(\d+(?:\.\d+)?)\s*(ك|كيلو|كغ)\s*و\s*نص(?=\s|$)/g, (m, n, u) => (+n + 0.5) + 'ك');
   /* «كيلو ونص» بلا رقم = 1.5ك */
   s = s.replace(/(^|\s)(?:كيلو|ك)\s*و\s*نص(?=\s|$)/g, '$11.5ك');
+  /* زيت بوزن مش تنكة («زيت ١٨ك ونص» «زيت ٣٤كيلو») = زيت 1ك × الكيلوات */
+  s = s.replace(/^زيت\s+(\d+(?:\.\d+)?)\s*(?:ك|كيلو)$/, (m, n) => (+n === 18 || +n === 5 || +n === 30) ? m : `زيت ${n} 1ك`);
   /* «9360ك» = 9.360ك ، «17200ك» = 17.2ك (فاصلة الآلاف ضايعة) */
   s = s.replace(/(\d{4,5})(ك|كيلو)(?![؀-ۿ])/g, (m, n) => (+n / 1000) + 'ك');
   /* سعر صريح: «١٩دينار» */
@@ -224,7 +251,7 @@ function prepLine(line) {
     if (/[؀-ۿ]{2,}/.test(t)) s = t;
   }
   s = s.replace(/(\d)\s*[*×]\s*(\d)/g, '$1 $2').replace(/\s+/g, ' ').trim();
-  return { line: s, price, priceNote, bonus, container };
+  return { line: s, price, priceNote, bonus, container, obeid, spSrc, spanish };
 }
 
 const hasSize = s => new RegExp('\\d(?:' + UNIT_TOK + ')(?![\\u0600-\\u06FF])|(?:^|\\s)ك\\d').test(s);
@@ -405,6 +432,10 @@ function chatToVouchers(app, msgs, opt) {
       if (img) img.notes.push(`${m.time} «${ln.trim()}» انضاف كبند`);
       if (pre.price !== null) { r.price = pre.price; r.priceFromMsg = true;
         r.notes = (r.notes ? r.notes + ' • ' : '') + `السعر من الرسالة (${pre.priceNote})`; }
+      if (pre.obeid) r.obeid = true;
+      if (pre.spSrc) r.spSrc = pre.spSrc;
+      /* مراجعة 05/12: 8 أسطر اسباني انشالوا لأنهم مسجلين بالمصدر أو بجروب ثاني */
+      if (pre.spanish && /مفلح/.test(r.item || '')) r.notes = (r.notes ? r.notes + ' • ' : '') + '⚠️ اسباني' + (pre.spSrc ? ` (${pre.spSrc})` : '') + ': تأكد إنه مش مسجّل بالمصدر أو بجروب ثاني';
       if (pre.bonus) { r.bonus = true; r.notes = (r.notes ? r.notes + ' • ' : '') + '⚠️ بونص — تأكد من السعر'; }
       const g = grp(m.date, ctx.voucher);
       g.rows.push(r);
@@ -597,6 +628,62 @@ function applyMemory(app, vouchers, mem, opt) {
   return log;
 }
 
+/* ---------- أسعار قرّرها قصي (بتغلب على آخر سعر، إلا السعر المكتوب بالرسالة) ---------- */
+/* سعر «عبيد» (التريلة، قرار قصي 20/11). عند بلال بينطبق حتى بلا «عبيد» (27/11)، إلا الهالبينو: بس إذا «مصري». */
+const TRUCK = [
+  ['دوالي', 10, 12.2], ['جامبو', 10, 12.6], ['ليمون', 10, 8.4], ['ھالبينو', 10, 6.2], ['بيكوال', 10, 14],
+  ['اسود مشرح', 10, 12.95], ['محشي جزر', 10, 12.95], ['مصري مشرح سادة', 10, 11.5],
+];
+/* [صنف, حجم, سعر, اتجاه O/I/*, زبون أو *, ملاحظة, طرف (اختياري), مصدر الاسباني (اختياري)] — من مراجعة 12/12 (قرارات 11/12) */
+const DECISIONS = [
+  ['شيري محشي لبنة', 5, 18, '*', '*', 'محاشي اللبنة بسعر كشف بلال'], ['شيري محشي لبنة', 3, 10.8, '*', '*', 'محاشي 3ك = 3/5 الجاط'],
+  ['مكسيكي محشي لبنة', 5, 18, '*', '*', 'محاشي اللبنة بسعر كشف بلال'], ['مكسيكي محشي لبنة', 3, 10.8, '*', '*', 'محاشي 3ك = 3/5 الجاط'],
+  ['ورق عنب محشي لبنة', 5, 21, '*', '*', 'محاشي اللبنة بسعر كشف بلال'], ['ورق عنب محشي لبنة', 3, 12.6, '*', '*', 'محاشي 3ك = 3/5 الجاط'],
+  ['مصري مشوي محشي لبنة', 5, 19, '*', '*', 'محاشي اللبنة بسعر كشف بلال'], ['مصري مشوي محشي لبنة', 3, 11.4, '*', '*', 'محاشي 3ك = 3/5 الجاط'],
+  ['اسود محشي لبنة', 5, 18, '*', '*', 'محاشي اللبنة بسعر كشف بلال'], ['اسود محشي لبنة', 3, 10.8, '*', '*', 'محاشي 3ك = 3/5 الجاط'],
+  ['نصوحي', 10, 16.25, 'O', '*', 'نصوحي 10ك للكل (نصوحي فادي 14.75)'],
+  ['اخضر نصوحي خير السنه', 10, 16.25, 'O', '*', 'نصوحي 10ك للكل'],
+  ['زيت', 18, 22.5, 'O', '*', 'زيت 18لتر'], ['زيت', 1, 1.25, 'O', '*', 'زيت بالكيلو'], ['زيت', 30, 35.9, 'O', '*', 'زيت صويا 30ك'],
+  ['كروسيدي', 10, 14.75, 'O', '*', 'كروسيدي 10ك'], ['بندورة مجففة', 5, 15.05, 'O', '*', 'بندورة مجففة 5ك'],
+  ['مكدوس', 2, 3.8, '*', '*', 'مكدوس 2ك'], ['مكدوس', 1.5, 4.5, '*', '*', 'مكدوس 1.5ك (7 حبات)'],
+  ['مكسيكي', 7, 5.75, 'O', '*', 'مكسيكي 7ك'], ['خيار قزاز', '', 1.2, 'O', '*', 'خيار قزاز للحبة'],
+  ['زھره', 1, 0.85, 'O', 'اسلام', 'عبوات لتر ولتر ونص'], ['زھره', 1.5, 0.85, 'O', 'اسلام', 'عبوات لتر ولتر ونص'],
+  ['مكسيكي', 1.5, 0.85, 'O', 'اسلام', 'عبوات لتر ولتر ونص'], ['مشكل', 1.5, 0.85, 'O', 'اسلام', 'عبوات لتر ولتر ونص'],
+  ['دبس (الفقيه)', 11, 27.5, '*', '*', 'دبس الفقيه كرتونة'], ['مصري مشرح سادة', 5, 6.15, 'O', 'عمار', 'نص سعر الـ10ك (11.5) + 0.4'],
+  ['جزر', 1, 0.35, 'I', '*', 'جزر القرية سائب', 'القريه'],
+  ['مفلح مشرح', 9.36, 17.5, '*', '*', 'مشرح بندق إدخال وإخراج', '', 'بندق'],
+];
+/* القرارات أعلاه أسعار أسبوعها: لو قصي راجع سعر أحدث لنفس الصنف/الحجم/الاتجاه بعد هالتاريخ، الأحدث بيغلب */
+const DECISIONS_SINCE = '2026-12-12';
+function applyPriceRules(app, vouchers, opt, backup) {
+  const log = [], k = x => app.call('key', String(x || ''));
+  const same = (r, name, w) => k(r.item) === k(name) && wkey(r.weight) === wkey(w);
+  const newer = new Set();
+  const inv = (backup && (backup.invoices || (backup.data && backup.data.wh_invoices_v1))) || [];
+  for (const v of inv) {
+    if (v.review === true || !v.date || v.date < DECISIONS_SINCE || (opt.from && v.date >= opt.from)) continue;
+    const d = v.voucher === 'إخراج' ? 'O' : 'I';
+    for (const r of v.rows || []) if (r.item && r.price != null) newer.add(k(r.item) + '|' + wkey(r.weight) + '|' + d);
+  }
+  for (const v of vouchers) for (const r of v.rows) {
+    if (!r.item || r.priceFromMsg) continue;
+    const dir = v.voucher === 'إخراج' || r.ret ? 'O' : 'I';
+    let hit = null;
+    const truck = dir === 'O' && (r.obeid || (opt.customer === 'بلال' && (!/ھالبينو|هالبينو/.test(r.item) || /مصري/.test(r.original || ''))));
+    if (truck) { const t = TRUCK.find(([n, w]) => same(r, n, w)); if (t) hit = [t[2], 'سعر التريلة (عبيد)']; }
+    if (!hit) {
+      const d = DECISIONS.find(([n, w, , dd, c, , party, src]) => same(r, n, w) && (dd === '*' || dd === dir)
+        && (c === '*' || c === opt.customer) && (!party || partyNorm(r.party) === party) && (src || '') === (r.spSrc === 'بندق' ? 'بندق' : ''));
+      if (d && !newer.has(k(r.item) + '|' + wkey(r.weight) + '|' + dir)) hit = [d[2], 'قرار قصي 11/12: ' + d[5]];
+    }
+    if (!hit) continue;
+    r.price = hit[0]; r.priceRule = true;
+    r.notes = (r.notes ? r.notes + ' • ' : '') + `📌 ${hit[1]} = ${hit[0]}`;
+    log.push(`${v.date} ${v.voucher}: ${r.item} ${wkey(r.weight)} → ${hit[0]} (${hit[1]})`);
+  }
+  return log;
+}
+
 /* ---------- المخرجات ---------- */
 function custCode(app, name) {
   const c = (app.run('settings').customers || []).find(x => x.name === name);
@@ -615,7 +702,7 @@ function toImport(app, vouchers, opt) {
       rows: v.rows.map(r => ({
         item: r.item, qty: r.qty === '' ? null : +r.qty,
         weight: r.weight === '' ? null : +r.weight, unit: r.unit || '',
-        price: r.priceFromMsg ? +r.price : null, priceFromMsg: !!r.priceFromMsg,
+        price: r.priceFromMsg || r.priceRule ? +r.price : null, priceFromMsg: !!(r.priceFromMsg || r.priceRule),
         bulk: !!r.bulk, bonus: !!r.bonus,
         notes: r.notes || '', original: r.original || '', src: r.src || 'text',
         msg: `${r.msgTime || ''} ${r.msgHead || ''}`.trim(),
@@ -744,6 +831,8 @@ function main() {
       log.learned = applyMemory(app, vouchers, mem, o);
       log.memN = n;
     }
+    log.priced = applyPriceRules(app, vouchers, o, backup);
+    if (log.priced.length) console.log(`📌 أسعار قرارات/تريلة: ${log.priced.length} بند`);
     const imp = toImport(app, vouchers, o);
     fs.writeFileSync(path.join(out, 'import.json'), JSON.stringify(imp, null, 1));
     fs.writeFileSync(path.join(out, 'review.md'), reviewMd(imp, log, { order, media }));
@@ -769,4 +858,4 @@ function main() {
 if (require.main === module) {
   try { main(); } catch (e) { console.error('❌ ' + (e && e.message || e)); process.exit(1); }
 }
-module.exports = { loadApp, normChat, splitMessages, chatToVouchers, mergePhotos, prepLine, toImport, compare, learnMemory, applyMemory };
+module.exports = { loadApp, normChat, splitMessages, chatToVouchers, mergePhotos, prepLine, toImport, compare, learnMemory, applyMemory, applyPriceRules };
