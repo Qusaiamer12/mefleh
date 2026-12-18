@@ -653,6 +653,10 @@ const DECISIONS = [
   ['جزر', 1, 0.35, 'I', '*', 'جزر القرية سائب', 'القريه'],
   ['مفلح مشرح', 9.36, 17.5, '*', '*', 'مشرح بندق إدخال وإخراج', '', 'بندق'],
 ];
+/* أسعار ثابتة «لإشعار آخر»: بتنطبق دايماً (ما بيغلبها سعر أحدث بالمراجعة) لحد ما قصي يلغيها. [صنف, حجم, سعر, اتجاه, زبون, ملاحظة, تاريخ القرار] */
+const STANDING = [
+  ['اسود مخلي', 10, 13.25, 'O', '*', 'اسود مخلي 10ك لإشعار آخر', '18/12'],
+];
 /* القرارات أعلاه أسعار أسبوعها: لو قصي راجع سعر أحدث لنفس الصنف/الحجم/الاتجاه بعد هالتاريخ، الأحدث بيغلب */
 const DECISIONS_SINCE = '2026-12-12';
 function applyPriceRules(app, vouchers, opt, backup) {
@@ -671,6 +675,10 @@ function applyPriceRules(app, vouchers, opt, backup) {
     let hit = null;
     const truck = dir === 'O' && (r.obeid || (opt.customer === 'بلال' && (!/ھالبينو|هالبينو/.test(r.item) || /مصري/.test(r.original || ''))));
     if (truck) { const t = TRUCK.find(([n, w]) => same(r, n, w)); if (t) hit = [t[2], 'سعر التريلة (عبيد)']; }
+    if (!hit) {
+      const st = STANDING.find(([n, w, , dd, c]) => same(r, n, w) && (dd === '*' || dd === dir) && (c === '*' || c === opt.customer));
+      if (st) hit = [st[2], `قرار قصي ${st[6]}: ${st[5]}`];
+    }
     if (!hit) {
       const d = DECISIONS.find(([n, w, , dd, c, , party, src]) => same(r, n, w) && (dd === '*' || dd === dir)
         && (c === '*' || c === opt.customer) && (!party || partyNorm(r.party) === party) && (src || '') === (r.spSrc === 'بندق' ? 'بندق' : ''));
