@@ -655,6 +655,36 @@ const DECISIONS = [
 const STANDING = [
   ['اسود مخلي', 10, 13.25, 'O', '*', 'اسود مخلي 10ك لإشعار آخر', '18/12'],
 ];
+/* قرار قصي 24/12: إخراج عمار وسعد بنفس سعر اسلام بكل إشي. وبلال من 26/12: كل صنف 5ك أغلى منهم بربع (الجاط الفارغ مش داخل). */
+const SAME_AS_ISLAM = new Set(['عمار', 'سعد']);
+const BILAL_5K = { from: '2026-12-26', add: 0.25 };
+const BASE_DAYS = 30;
+/* السعر الأساس لصنف/حجم: آخر أسبوع إله سعر عند اسلام (وإلا عمار/سعد لو anyone) خلال 30 يوم. أكثر من سعر بنفس الأسبوع = many (مصدر مختلف، ما بنخمّن) */
+function basePrices(inv, k, before) {
+  const day = d => Date.parse(d + 'T00:00:00Z') / 864e5, m = new Map();
+  for (const v of inv) {
+    if (v.review === true || v.voucher !== 'إخراج' || !v.date || (before && v.date >= before)) continue;
+    const g = v.customer === 'اسلام' ? 'اسلام' : SAME_AS_ISLAM.has(v.customer) ? 'غيره' : '';
+    if (!g) continue;
+    for (const r of v.rows || []) {
+      if (!r.item || !(+r.price > 0)) continue;
+      const kk = `${g}|${k(r.item)}|${wkey(r.weight)}`;
+      if (!m.has(kk)) m.set(kk, []);
+      m.get(kk).push({ d: day(v.date), date: v.date, p: +r.price });
+    }
+  }
+  return (r, date, anyone) => {
+    for (const g of anyone ? ['اسلام', 'غيره'] : ['اسلام']) {
+      const e = (m.get(`${g}|${k(r.item)}|${wkey(r.weight)}`) || []).filter(x => x.d <= day(date) && x.d >= day(date) - BASE_DAYS);
+      if (!e.length) continue;
+      const last = e.reduce((a, b) => (b.d > a.d ? b : a));
+      const wk = d => Math.floor((d - 2) / 7); /* أسبوع السبت ← الجمعة */
+      const ps = [...new Set(e.filter(x => wk(x.d) === wk(last.d)).map(x => x.p))];
+      return ps.length > 1 ? { many: ps, date: last.date } : { price: last.p, date: last.date };
+    }
+    return null;
+  };
+}
 /* القرارات أعلاه أسعار أسبوعها: لو قصي راجع سعر أحدث لنفس الصنف/الحجم/الاتجاه بعد هالتاريخ، الأحدث بيغلب */
 const DECISIONS_SINCE = '2026-12-12';
 function applyPriceRules(app, vouchers, opt, backup) {
@@ -667,6 +697,7 @@ function applyPriceRules(app, vouchers, opt, backup) {
     const d = v.voucher === 'إخراج' ? 'O' : 'I';
     for (const r of v.rows || []) if (r.item && r.price != null) newer.add(k(r.item) + '|' + wkey(r.weight) + '|' + d);
   }
+  const base = basePrices(inv, k, opt.from);
   for (const v of vouchers) for (const r of v.rows) {
     if (!r.item || r.priceFromMsg) continue;
     const dir = v.voucher === 'إخراج' || r.ret ? 'O' : 'I';
@@ -681,6 +712,18 @@ function applyPriceRules(app, vouchers, opt, backup) {
       const d = DECISIONS.find(([n, w, , dd, c, , party, src]) => same(r, n, w) && (dd === '*' || dd === dir)
         && (c === '*' || c === opt.customer) && (!party || partyNorm(r.party) === party) && (src || '') === (r.spSrc === 'بندق' ? 'بندق' : ''));
       if (d && !newer.has(k(r.item) + '|' + wkey(r.weight) + '|' + dir)) hit = [d[2], 'قرار قصي 11/12: ' + d[5]];
+    }
+    if (dir === 'O') {
+      const five = opt.customer === 'بلال' && v.date >= BILAL_5K.from && wkey(r.weight) === '5' && !/لتر/.test(r.unit || '') && !/فارغ/.test(r.item);
+      let warn = '';
+      if (!hit && !r.obeid && !r.spSrc && (five || SAME_AS_ISLAM.has(opt.customer))) {
+        const bp = base(r, v.date, five);
+        if (bp && bp.many) warn = `⚠️ إله أكثر من سعر عند اسلام (${bp.many.join(' / ')}) — حدّد`;
+        else if (bp) hit = [bp.price, `${five ? 'سعر الباقي' : 'زي اسلام'} (${bp.date})`];
+        else if (five) warn = '⚠️ 5ك بلال: ما في سعر حديث عند الباقي — لازم سعرهم + 0.25';
+      }
+      if (hit && five) hit = [+(hit[0] + BILAL_5K.add).toFixed(3), `${hit[1]} + ربع لبلال 5ك`];
+      if (warn) r.notes = (r.notes ? r.notes + ' • ' : '') + warn;
     }
     if (!hit) continue;
     r.price = hit[0]; r.priceRule = true;
