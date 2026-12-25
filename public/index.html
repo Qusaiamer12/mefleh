@@ -2498,13 +2498,14 @@ function initNav(){
 }
 
 function render(){
-  if(!SESSION){ showLogin(); startClock(); paintNet(); return; }
+  if(!SESSION){ document.title=screenTitle(); showLogin(); startClock(); paintNet(); return; }
   paintNav();
   const V={entry:vEntry,invoices:vInvoices,report:vReport,items:vItems,
            settings:vSettings,account:vAccount,requests:vRequests,
            messages:vMessages,alerts:vAlerts,ledger:vLedger,flags:vFlags,
            consumption:vConsumption};
   (V[TAB]||vReport)();
+  document.title=screenTitle();
   startClock(); paintNet();
 }
 /* القائمة الجانبية + عنوان الصفحة بالترويسة */
@@ -3951,6 +3952,8 @@ function sectionTable(list,title,cls){
 
 function drawRep(){
   if(!$('repBox')) return;
+  document.title=screenTitle();
+  const one=isAdmin()?fRep.cust:myCustomer();
   const L=repList();
   const custs=fRep.cust?[fRep.cust]:custNames();
   let gOut=0,gIn=0;
@@ -4021,7 +4024,7 @@ function drawRep(){
   $('repBox').innerHTML=`
   <div class="card statementHeader">
     <img class="reportLogo" src="${BADGE}" alt="ALMEFLEH">
-    <div><h2 style="margin:0;color:var(--g)">كشف حركة المستودع</h2>
+    <div><h2 style="margin:0;color:var(--g)">${one?`كشف ${esc(one)} ${dm(fRep.to).replace('-','/')}`:'كشف حركة المستودع'}</h2>
       <div class="hint" style="margin:2px 0 0">الفترة ${fRep.from} إلى ${fRep.to}
         ${fRep.cust?' · '+esc(fRep.cust):' · كل الزباين'}</div></div>
   </div>
@@ -4052,12 +4055,32 @@ function repTitle(c){
   const dt=dm(fRep.to)||dm(ymd(new Date()));
   return fileSafe(c?`كشف ${c} بتاريخ ${dt}`:`كشوفات الزباين بتاريخ ${dt}`);
 }
-/* المتصفح بيسمّي ملف «حفظ كـ PDF» من عنوان الصفحة — منغيّره وقت الطباعة بس */
+/* المتصفح بيسمّي ملف «حفظ كـ PDF» من عنوان الصفحة. بشاشة الكشف العنوان = اسم الكشف
+   طول الوقت، فبيطلع الاسم حتى لو الطباعة من قائمة المتصفح أو Ctrl+P */
+const APP_TITLE=document.title;
+function screenTitle(){
+  return SESSION&&TAB==='report'?repTitle(isAdmin()?fRep.cust:myCustomer()):APP_TITLE;
+}
+/* الموبايل بيبعت afterprint أول ما تفتح شاشة الطباعة (قبل ما ينحفظ الملف). إذا وصل بكير
+   ما منرجّع إشي لحد ما يرجع المستخدم يكبس بالصفحة (أو دقيقة) */
+let _printWait=null;
 function printAs(title,after){
-  const old=document.title;
-  document.title=fileSafe(title)||old;
-  const back=()=>{ window.removeEventListener('afterprint',back); document.title=old; if(after) after(); };
-  window.addEventListener('afterprint',back);
+  const prev=_printWait; if(prev) prev.stop();
+  const t0=Date.now(); let timer=0;
+  const onClick=()=>{ clearTimeout(timer); timer=setTimeout(finish,300); };
+  const onAfter=()=>{
+    window.removeEventListener('afterprint',onAfter);
+    if(Date.now()-t0>1500) return finish();
+    document.addEventListener('click',onClick,true);
+    timer=setTimeout(finish,60000);
+  };
+  const stop=()=>{ clearTimeout(timer); window.removeEventListener('afterprint',onAfter);
+    document.removeEventListener('click',onClick,true); };
+  const me={stop,after:()=>{ if(prev) prev.after(); if(after) after(); }};
+  function finish(){ stop(); if(_printWait===me) _printWait=null; me.after(); document.title=screenTitle(); }
+  _printWait=me;
+  document.title=fileSafe(title)||APP_TITLE;
+  window.addEventListener('afterprint',onAfter);
   window.print();
 }
 /* زر الطباعة بالكشوفات: زبون محدد (أو الزبون نفسه) = اسمه، غير هيك كل الزباين */
