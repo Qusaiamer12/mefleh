@@ -178,6 +178,9 @@ pre.wa{background:#f8fafc;border:1px solid var(--line);border-radius:12px;paddin
 .pdfMode .statementHeader{flex-direction:row-reverse;justify-content:space-between;border-bottom:2px solid #075e35;padding-bottom:10px;margin-bottom:12px}
 .pdfMode .statementHeader h2{font-size:24px;color:#075e35}
 .pdfMode.pdfHead{padding:4px 6px 8px}
+.pdfMode .pgHead{display:table-header-group}
+.pdfMode .pgHead th{background:#0d3f26;color:#fff;font-weight:700}
+.pdfMode .ledSheet{padding:0 !important}
 .pdfHead div{display:flex;justify-content:space-between;align-items:baseline}
 .pdfHead b{font-size:16px;color:#075e35}.pdfHead span{font-size:12.5px;font-weight:600;color:#333}
 .revTag{display:inline-block;font-size:11px;font-weight:700;padding:1px 7px;border-radius:999px;
@@ -2984,7 +2987,8 @@ function drawLedger(){
     </div>
     <div class="row noprint" style="margin-top:12px">
       <button class="btn orange" onclick="ledExcel()">📊 تنزيل Excel</button>
-      <button class="btn blue" onclick="printAs('كشف حساب '+ledClient+' بتاريخ '+dm(ymd(new Date())))">🖨️ طباعة / PDF</button>
+      <button class="btn" onclick="saveLedPdf(this)">حفظ PDF</button>
+      <button class="btn blue" onclick="printAs(screenTitle())">طباعة</button>
     </div>
   </div>`;
 }
@@ -3567,7 +3571,8 @@ function vConsumption(){
       <div><label>إلى تاريخ</label><input type="date" value="${fCons.to}" onchange="fCons.to=this.value;drawConsumption()"></div>
     </div>
     <div class="row" style="margin-top:12px">
-      <button class="btn blue" onclick="printAs('معدل الاستهلاك من '+dm(fCons.from)+' الى '+dm(fCons.to))">🖨️ طباعة / PDF</button>
+      <button class="btn" onclick="saveConsPdf(this)">حفظ PDF</button>
+      <button class="btn blue" onclick="printAs('معدل الاستهلاك من '+dm(fCons.from)+' الى '+dm(fCons.to))">طباعة</button>
     </div>
   </div>
   <div id="consBox"></div>`;
@@ -3588,7 +3593,7 @@ function drawConsumption(){
       if(q && !key(r.item).includes(q)) return;
       /* كل حجم لحاله (جرجير 10ك غير جرجير 5ك) — زي ما بيقول عنوان العمود */
       const w=r.weight==null||r.weight===''?'':String(r.weight).trim();
-      const label=String(r.item||'').trim()+(w?' '+w+(r.unit&&r.unit!=='—'?r.unit:''):'');
+      const label=String(r.item||'').trim()+(w?' '+w+(r.unit&&r.unit!=='—'?(r.unit.length>1?' ':'')+r.unit:''):'');
       if(!map[label]) map[label]={out:0, inn:0};
       const val = parseFloat(r.qty)||0;
       if(v.voucher==='إخراج') map[label].out+=val;
@@ -3723,7 +3728,8 @@ function viewInv(id,noScroll){
     ${v.review&&isAdmin()?`<div class="note noprint">🟡 هذا السند مستورد من شات واتساب — راجع البنود والأسعار،
       وعدّل من «تعديل» إذا في غلط.</div>`:''}
     <div class="row" style="margin-top:12px">
-      <button class="btn blue" onclick="printAs(screenTitle())">🖨️ طباعة / PDF</button>
+      <button class="btn" onclick="saveInvPdf(this)">حفظ PDF</button>
+      <button class="btn blue" onclick="printAs(screenTitle())">طباعة</button>
       ${adm?`<button class="btn sec" onclick="addFlag(${jsArg(v.id)},null)">ملاحظة على السند</button>`:''}
       ${v.review&&isAdmin()?`<button class="btn" onclick="markReviewed(${jsArg(v.id)})">✔ تمت المراجعة</button>`:''}
     </div></div>`;
@@ -3894,7 +3900,8 @@ function vReport(){
         <button class="btn" style="width:100%" onclick="exportExcel()">📊 تنزيل Excel</button></div>
     </div>
     <div class="row" style="margin-top:12px">
-      <button class="btn blue" onclick="printReport()">🖨️ طباعة / PDF</button>
+      <button class="btn" onclick="saveReportPdf(this)">حفظ PDF</button>
+      <button class="btn blue" onclick="printReport()">طباعة</button>
       ${isAdmin()?`<button class="btn orange" onclick="publishWeek()">📢 انشر الكشف للزباين</button>`:''}
     </div>
     ${isAdmin()?pubStatusBox():''}
@@ -4076,7 +4083,8 @@ function drawRep(){
         <h2>كشف ${esc(c)}</h2>
         <div class="custMeta">من ${dmy(fRep.from)} إلى ${dmy(fRep.to)} · ${sub.length} سند</div>
         ${isAdmin()?`<button class="btn sm noprint waBtn" onclick="shareStatement(this.closest('.cust').dataset.cust,this)">${WA_SVG}<span>إرسال واتساب</span></button>
-          ${fRep.cust?'':`<button class="btn sm sec noprint" onclick="printStatement(this.closest('.cust').dataset.cust)">🖨️ طباعة</button>`}`:''}
+          ${fRep.cust?'':`<button class="btn sm sec noprint" onclick="saveCustPdf(this)">حفظ PDF</button>
+          <button class="btn sm sec noprint" onclick="printStatement(this.closest('.cust').dataset.cust)">طباعة</button>`}`:''}
       </div>
       <div class="tw"><table class="sheet">
         ${pgHead('كشف '+c,`من ${dmy(fRep.from)} إلى ${dmy(fRep.to)}`,REP_COLS)}
@@ -4218,8 +4226,9 @@ function loadScript(src){
   });
 }
 /* يرسم عنصر لصفحات A4 بدون ما يقص صف جدول بالنص.
-   head = شريط (اسم الزبون والفترة) بيتكرر من الصفحة الثانية وطالع */
-async function elToPdf(el,head){
+   head = شريط (اسم الزبون والفترة) بيتكرر من الصفحة الثانية وطالع.
+   pdf = ملف موجود منكمّل عليه بصفحة جديدة (كم كشف بملف واحد). بيرجّع الملف */
+async function elToPdf(el,head,pdf){
   await loadScript('https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js');
   await loadScript('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js');
   try{ if(document.fonts&&document.fonts.ready) await document.fonts.ready; }catch(e){}
@@ -4230,7 +4239,9 @@ async function elToPdf(el,head){
   try{
     const SC=2, M=8, PW=210-2*M, PH=297-2*M-5;           /* مم — آخر 5 لرقم الصفحة */
     const W=el.offsetWidth, H=el.offsetHeight, pageH=W*PH/PW;
-    const headPic=head?await window.html2canvas(head,{scale:SC,backgroundColor:'#ffffff',logging:false,scrollX:0,scrollY:0}):null;
+    /* html2canvas بينسخ الصفحة كلها مع كل صورة — منتخطّى كل شي غير الجزء اللي منصوّره */
+    const ignoreElements=e=>e.parentElement===document.body&&!e.contains(el);
+    const headPic=head?await window.html2canvas(head,{scale:SC,backgroundColor:'#ffffff',logging:false,scrollX:0,scrollY:0,ignoreElements}):null;
     const headH=headPic?headPic.height/SC:0;
     /* نقاط القطع المسموحة: نهاية كل صف/ترويسة */
     const box=el.getBoundingClientRect(), top=box.top;
@@ -4242,12 +4253,12 @@ async function elToPdf(el,head){
       const c=cuts.filter(b=>b>y+40&&b<=lim).pop()||lim;
       starts.push(c); y=c;
     }
-    const opt={scale:SC,backgroundColor:'#ffffff',logging:false,scrollX:0,scrollY:0};
+    const opt={scale:SC,backgroundColor:'#ffffff',logging:false,scrollX:0,scrollY:0,ignoreElements};
     /* كشف طويل = كانفس ضخم؛ الموبايل (آيفون خصوصًا) بيرجّعه فاضي فوق حد معيّن
        وبتطلع صفحات بيضا. فمنصوّر قطع (كم صفحة بالقطعة) كل وحدة تحت الحد */
     const MAXPX=12e6, maxH=Math.max(pageH,Math.floor(MAXPX/(W*SC*SC)));
     const ox=box.left+window.scrollX, oy=top+window.scrollY;
-    const pdf=new window.jspdf.jsPDF({unit:'mm',format:'a4',orientation:'portrait'});
+    if(pdf) pdf.addPage(); else pdf=new window.jspdf.jsPDF({unit:'mm',format:'a4',orientation:'portrait'});
     let chunk=null, c0=0, c1=0;
     for(let i=0;i<starts.length;i++){
       const y0=starts[i], y1=i+1<starts.length?starts[i+1]:H;
@@ -4268,10 +4279,76 @@ async function elToPdf(el,head){
       pdf.addImage(part.toDataURL('image/jpeg',0.92),'JPEG',M,M+top0,PW,(y1-y0)*PW/W);
       pdf.setFontSize(9); pdf.setTextColor(110); pdf.text(`${i+1} / ${starts.length}`,105,292,{align:'center'});
     }
-    return pdf.output('blob');
+    return pdf;
   }finally{
     window.scrollTo(sx,sy);
   }
+}
+/* نسخة من جزء بالشاشة جاهزة للـ PDF: ترويسة + الجدول بدون أزرار + شريط الصفحات اللي بعد الأولى.
+   title=null ← الجزء إله ترويسته (كشف الحساب) */
+function pdfPart(name,title,sub,src){
+  const el=document.createElement('div'); el.className='pdfMode'; el.dir='rtl';
+  if(title) el.innerHTML=`<div class="statementHeader"><img class="reportLogo" src="${BADGE}" alt="ALMEFLEH">
+    <div><h2 style="margin:0">${esc(title)}</h2><div class="hint" style="margin:2px 0 0">${esc(sub)}</div></div></div>`;
+  const c=src.cloneNode(true);
+  c.querySelectorAll('.noprint,button,.pgName,.pgFoot,.custHead').forEach(e=>e.remove());
+  if(c.querySelector('.pgHead')) c.querySelectorAll('tbody tr.colHead').forEach(e=>e.remove());
+  el.appendChild(c);
+  const head=document.createElement('div'); head.className='pdfMode pdfHead'; head.dir='rtl';
+  head.innerHTML=`<div><b>${esc(name)}</b><span>${esc(sub)}</span></div>`;
+  return {el,head};
+}
+const custPart=card=>{ const c=card.dataset.cust;
+  return pdfPart('كشف '+c,`كشف ${c} ${dm(fRep.to).replace('-','/')}`,`من ${dmy(fRep.from)} إلى ${dmy(fRep.to)}`,card); };
+function dlBlob(blob,name){
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(blob); a.download=name;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href),20000);
+}
+/* «حفظ PDF»: الملف بينزل باسمه بدون شاشة الطباعة. طابعة ويندوز «Microsoft Print to PDF»
+   ما بتاخد اسم من الصفحة وبتفتح خانة الاسم فاضية دايمًا، فاسم الكشف ما كان يوصلها */
+async function savePdf(btn,name,parts){
+  if(!parts.length){ notify('ما في حركة بهالفترة تنحفظ','warn'); return; }
+  const old=btn.innerHTML, file=(fileSafe(name)||APP_TITLE)+'.pdf';
+  btn.disabled=true;
+  const hold=document.createElement('div'); hold.className='pdfHold'; document.body.appendChild(hold);
+  try{
+    let pdf=null;
+    for(let i=0;i<parts.length;i++){
+      btn.textContent=parts.length>1?`بجهّز ${i+1} من ${parts.length}…`:'بجهّز الملف…';
+      hold.replaceChildren(parts[i].el,parts[i].head);
+      pdf=await elToPdf(parts[i].el,parts[i].head,pdf);
+    }
+    pdf.setProperties({title:file.replace(/\.pdf$/,'')});
+    const blob=pdf.output('blob');
+    /* آيفون من أيقونة الشاشة الرئيسية: التنزيل بيفتح الملف بدون زر رجوع، فمنستعمل المشاركة */
+    const f=navigator.standalone&&window.File?new File([blob],file,{type:'application/pdf'}):null;
+    if(f&&navigator.canShare&&navigator.canShare({files:[f]})){
+      if(await ask({title:'الملف جاهز',body:esc(file),ok:'حفظ / مشاركة'})) await navigator.share({files:[f],title:file});
+    }else{ dlBlob(blob,file); notify(`نزل ملف «${file.replace(/\.pdf$/,'')}» على التنزيلات`,'ok',6000); }
+  }catch(e){
+    if(!(e&&e.name==='AbortError')) say('تعذّر تجهيز الـ PDF',esc(String(e&&e.message||e))+'<br><br>جرّب «طباعة» واختار «Save as PDF».');
+  }finally{
+    hold.remove(); btn.disabled=false; btn.innerHTML=old;
+  }
+}
+const saveReportPdf=btn=>savePdf(btn,repTitle(isAdmin()?fRep.cust:myCustomer()),
+  [...document.querySelectorAll('#repBox .card.cust')].map(custPart));
+const saveCustPdf=btn=>{ const card=btn.closest('.cust'); savePdf(btn,repTitle(card.dataset.cust),[custPart(card)]); };
+function saveInvPdf(btn){
+  const v=invoices.find(x=>x.id===invOpen), src=document.querySelector('#invDetail .tw'); if(!v||!src) return;
+  const t=`سند ${v.voucher} — ${v.customer}`;
+  savePdf(btn,screenTitle(),[pdfPart(t,t,`${String(v.no||'').replace(/\/CK$/,'')} · ${dayNameOf(v.date)} ${dmy(v.date)}${v.note?' · '+v.note:''}`,src)]);
+}
+function saveConsPdf(btn){
+  const src=document.querySelector('#consBox .tw'); if(!src) return;
+  savePdf(btn,`معدل الاستهلاك من ${dm(fCons.from)} الى ${dm(fCons.to)}`,
+    [pdfPart('معدل الاستهلاك','معدل الاستهلاك',`من ${dmy(fCons.from)} إلى ${dmy(fCons.to)}`,src)]);
+}
+function saveLedPdf(btn){
+  const src=document.querySelector('#ledBox .ledSheet'); if(!src||!ledClient) return;
+  savePdf(btn,screenTitle(),[pdfPart('كشف حساب '+ledClient,null,ledPeriod(),src)]);
 }
 const WA_SVG='<svg class="waIco" viewBox="0 0 24 24"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2a8.2 8.2 0 0 1-4.2-1.1l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8s-.4-.1-.6.1-.7.8-.8 1-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.2-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.7 11.8 11.8 0 0 0 4.5 4c1.7.7 2.3.8 3.2.6a2.7 2.7 0 0 0 1.8-1.2 2.2 2.2 0 0 0 .1-1.2c0-.1-.2-.2-.5-.3z"/></svg>';
 /* رقم واتساب الزبون من الإعدادات بصيغة دولية (962…) */
@@ -4292,21 +4369,12 @@ async function shareStatement(c,btn){
   const phone=custWa(c);
   const canFileShare=!!(navigator.canShare&&window.File&&navigator.canShare({files:[new File(['x'],'t.pdf',{type:'application/pdf'})]}));
   const waWin=(!canFileShare&&phone)?window.open('about:blank','_blank'):null;
-  const wrap=document.createElement('div');
-  wrap.className='pdfMode'; wrap.dir='rtl';
-  wrap.innerHTML=`<div class="statementHeader"><img class="reportLogo" src="${BADGE}" alt="ALMEFLEH">
-    <div><h2 style="margin:0">كشف ${esc(c)} ${dm(fRep.to).replace('-','/')}</h2>
-    <div class="hint" style="margin:2px 0 0">الفترة من ${dmy(fRep.from)} إلى ${dmy(fRep.to)}</div></div></div>`;
-  const clone=card.cloneNode(true);
-  clone.querySelectorAll('.noprint,button,.pgHead,.pgFoot,.custHead').forEach(e=>e.remove());
-  wrap.appendChild(clone);
-  const head=document.createElement('div'); head.className='pdfMode pdfHead'; head.dir='rtl';
-  head.innerHTML=`<div><b>كشف ${esc(c)}</b><span>من ${dmy(fRep.from)} إلى ${dmy(fRep.to)}</span></div>`;
+  const {el:wrap,head}=custPart(card);
   /* أعلى الصفحة وورا المحتوى — html2canvas بيرسمه صح هون (خارج الشاشة بيطلع فاضي) */
   const hold=document.createElement('div'); hold.className='pdfHold';
   hold.appendChild(wrap); hold.appendChild(head); document.body.appendChild(hold);
   try{
-    const blob=await elToPdf(wrap,head);
+    const blob=(await elToPdf(wrap,head)).output('blob');
     const name=`${repTitle(c)}.pdf`;
     const file=new File([blob],name,{type:'application/pdf'});
     const L=repList().filter(v=>v.customer===c);
@@ -4322,10 +4390,7 @@ async function shareStatement(c,btn){
         if(await ask({title:'📤 الـ PDF جاهز',body:`كشف <b>${esc(c)}</b> جاهز للإرسال.`,ok:'📤 شارك على واتساب'})) await share();
       }
     }else{
-      const a=document.createElement('a');
-      a.href=URL.createObjectURL(blob); a.download=name;
-      document.body.appendChild(a); a.click(); a.remove();
-      setTimeout(()=>URL.revokeObjectURL(a.href),5000);
+      dlBlob(blob,name);
       if(waWin){
         waWin.location.href='https://wa.me/'+phone+'?text='+encodeURIComponent(text);
         notify('نزل الـ PDF وانفتحت محادثة '+c+' — اسحب الملف للمحادثة وابعته','ok',8000);
@@ -4334,7 +4399,7 @@ async function shareStatement(c,btn){
     logAction('إرسال كشف',null,`${c} — ${fRep.from} ← ${fRep.to}`);
   }catch(e){
     if(waWin) try{ waWin.close(); }catch(_){}
-    if(!(e&&e.name==='AbortError')) say('تعذّر تجهيز الـ PDF',esc(String(e&&e.message||e))+'<br><br>جرّب «طباعة / PDF» كبديل.');
+    if(!(e&&e.name==='AbortError')) say('تعذّر تجهيز الـ PDF',esc(String(e&&e.message||e))+'<br><br>جرّب «طباعة» كبديل.');
   }finally{
     hold.remove();
     if(btn){ btn.disabled=false; btn.innerHTML=old; }
