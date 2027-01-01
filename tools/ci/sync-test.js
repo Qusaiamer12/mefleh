@@ -85,6 +85,15 @@ async function until(fn, ms = 15000) { const t = Date.now(); while (Date.now() -
     invoices = invoices.filter(x => x.id !== v.id); saveInv(); return v.id; });
   ok(await until(async () => !(await has(A.p, did))), 'حذف على B وصل A');
 
+  /* موافقة المدير على طلب تعديل سعر، وتعديل المدير المباشر: لازم يوصلوا لجهاز عنده نفس السند */
+  const [pid, want] = await A.p.evaluate(async () => { const v = invoices[9], r = v.rows[0]; window.ask = async () => ({ vals: {} });
+    reqs.unshift({ id: uid(), invId: v.id, rowId: r.id, invNo: v.no, customer: v.customer, item: r.item, oldPrice: r.price, newPrice: 77, by: 'x', status: 'pending', at: new Date().toISOString() });
+    await approveReq(reqs[0].id); return [v.id, invoices.find(x => x.id === v.id).total]; });
+  ok(await until(() => B.p.evaluate(([i, t]) => { const v = invoices.find(x => x.id === i); return !!v && v.rows[0].price === 77 && v.total === t; }, [pid, want])), 'الموافقة على تعديل سعر وصلت B');
+  const before = await A.p.evaluate(() => reqs.length);
+  await A.p.evaluate(async i => { window.ask = async () => ({ vals: { __np: '66', __nr: '' } }); await askPriceChange(i, invoices.find(v => v.id === i).rows[0].id); }, pid);
+  ok(await until(() => B.p.evaluate(i => invoices.find(x => x.id === i).rows[0].price === 66, pid)) && before === await A.p.evaluate(() => reqs.length), 'تعديل سعر مباشر من المدير وصل B بدون طلب');
+
   const nid = await A.p.evaluate(() => { const v = commitInvoice({ id: '', no: '', customer: 'عمار', voucher: 'إخراج', date: '2026-11-20',
     rows: [{ id: uid(), item: 'جديد', weight: 5, unit: 'ك', qty: 2, price: 3, total: 6 }] }); saveInv(); return v.id; });
   ok(await until(() => has(B.p, nid)), 'سند جديد على A وصل B');
