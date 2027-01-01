@@ -165,7 +165,7 @@ pre.wa{background:#f8fafc;border:1px solid var(--line);border-radius:12px;paddin
 .statement{margin:16px 0;border:2px solid #111;padding:10px;background:#fff}
 .waBtn{margin-inline-start:auto;background:#25d366;border-color:#1ebe5a;color:#fff}
 /* نسخة الكشف اللي بتتحول PDF (ورا محتوى الصفحة، مش ظاهرة) */
-.pdfHold{position:absolute;left:0;top:0;width:760px;z-index:-5;pointer-events:none;opacity:1}
+.pdfHold{position:absolute;left:0;top:0;width:760px;z-index:-5;pointer-events:none;opacity:0}
 .pdfMode{width:auto;max-width:100%;box-sizing:border-box;background:#fff;color:#111;padding:6px}
 .pdfMode .card{box-shadow:none !important;border:0 !important;margin:0 !important;padding:0 !important;background:#fff !important}
 .pdfMode .watermark:before{display:none}
@@ -1145,6 +1145,14 @@ tr.pwChanged td{background:#fffaec}
 :where(.pdfHold) .statementHeader{gap:16px}
 :where(.pdfHold) .reportLogo{border-width:1px}
 :where(.pdfHold) .vNote{border:1px solid #f3d9a4;padding:1px 8px;font-weight:700;background:#fff7e8;color:#a15c07}
+.pdfHold .totals{grid-template-columns:repeat(4,minmax(0,1fr)) !important;gap:14px;margin:0 0 14px}
+.pdfHold .stat,.pdfHold .stat.big{background:#fff;border:1px solid #d9dfdc;border-radius:10px;padding:9px 8px 10px;text-align:center;box-shadow:none;color:#17211c}
+.pdfHold .stat span,.pdfHold .stat.big>span{display:block;font-size:12.5px;font-weight:700;color:#17211c}
+.pdfHold .stat .dot{display:none}
+.pdfHold .stat b{font-family:inherit;font-size:19px;font-weight:700;color:#0f5132;margin-top:3px;letter-spacing:0;line-height:1.4}
+.pdfHold .stat.big b{font-size:23px;color:#0f5132;line-height:1.16}
+.pdfHold .stat .sub,.pdfHold .stat.big .sub{font-size:11.5px;font-weight:600;color:#3a4540;margin-top:3px}
+.pdfHold .stat .sub span{display:inline;font-size:11.5px}
 .pdfHold .ledSheet{border:1px solid var(--line) !important}
 .pdfHold .ledHead{border-bottom:3px double var(--g);padding-bottom:12px;margin-bottom:12px}
 .pdfHold .ledLogo{width:150px;border:2px solid var(--gold);border-radius:8px}
@@ -4533,20 +4541,47 @@ const REP_COLS=['اليوم','الصنف','الوزن','الوحدة','العد�
 /* رقم ممكن يطلع سالب: الإشارة بتضل عالشمال (-117 مش 117-) */
 const sg=n=>`<bdi dir="ltr">${fx(n)}</bdi>`;
 
+/* الفترة اللي قبل المختارة بنفس الطول: [من، إلى] */
+function prevPeriod(){
+  const d1=new Date(fRep.from+'T12:00:00'), d2=new Date(fRep.to+'T12:00:00');
+  const span=Math.max(1,Math.round((d2-d1)/864e5)+1);
+  d1.setDate(d1.getDate()-span); d2.setDate(d2.getDate()-span);
+  return [ymd(d1),ymd(d2)];
+}
+/* المربعات فوق الكشف (الصافي، الإخراج، الإدخال، العدد) مع المقارنة باللي قبله.
+   L = سندات الفترة، c = الزبون أو فاضي للكل. نفسها بالشاشة والطباعة وملف الـPDF */
+function repTotals(L,c){
+  const [pf,pt]=prevPeriod(), sum=(A,k)=>A.filter(v=>v.voucher===k).reduce((a,v)=>a+v.total,0);
+  const prev=scopeInvoices(invoices).filter(v=>(!c||v.customer===c)&&v.date>=pf&&v.date<=pt);
+  const o=sum(L,'إخراج'), i=sum(L,'إدخال'), po=sum(prev,'إخراج'), pi=sum(prev,'إدخال');
+  const delta=(now,before)=>{
+    if(!before) return now?'<span class="up">جديد</span>':'';
+    const d=((now-before)/before)*100;
+    return `<span class="${d>=0?'up':'down'}">${d>=0?'▲':'▼'} ${Math.abs(d).toFixed(0)}%</span>`;
+  };
+  return `<div class="totals">
+    <div class="stat big"><span>الصافي</span><b>${sgm(o-i)}</b>
+      <div class="sub">اللي قبله ${sgm(po-pi)}</div></div>
+    <div class="stat"><span><i class="dot"></i>إجمالي الإخراج</span><b>${fm(o)}</b>
+      <div class="sub">${delta(o,po)} عن ${fm(po)}</div></div>
+    <div class="stat"><span><i class="dot in"></i>إجمالي الإدخال</span><b>${fm(i)}</b>
+      <div class="sub">${delta(i,pi)} عن ${fm(pi)}</div></div>
+    <div class="stat"><span>عدد السندات</span><b>${L.length}</b>
+      <div class="sub">اللي قبله ${prev.length}</div></div>
+  </div>`;
+}
 function drawRep(){
   if(!$('repBox')) return;
   document.title=screenTitle();
   const one=isAdmin()?fRep.cust:myCustomer();
   const L=repList();
   const custs=fRep.cust?[fRep.cust]:custNames();
-  let gOut=0,gIn=0;
   let html='';
   custs.forEach(c=>{
     const sub=L.filter(v=>v.customer===c);
     if(!sub.length)return;
     const o=sub.filter(v=>v.voucher==='إخراج'),i=sub.filter(v=>v.voucher==='إدخال');
     const to=o.reduce((a,v)=>a+v.total,0), ti=i.reduce((a,v)=>a+v.total,0);
-    gOut+=to;gIn+=ti;
     html+=`<div class="card watermark cust" data-cust="${esc(c)}">
       <div class="custHead">
         <span class="avatar">${esc(c.trim().charAt(0))}</span>
@@ -4568,22 +4603,6 @@ function drawRep(){
       </table></div>
     </div>`;
   });
-
-  /* مقارنة بالفترة السابقة */
-  const d1=new Date(fRep.from+'T12:00:00'), d2=new Date(fRep.to+'T12:00:00');
-  const span=Math.max(1,Math.round((d2-d1)/864e5)+1);
-  const back=(span===7)?7:span;
-  const p1=new Date(d1); p1.setDate(p1.getDate()-back);
-  const p2=new Date(d2); p2.setDate(p2.getDate()-back);
-  const pf=ymd(p1), pt=ymd(p2);
-  const prev=scopeInvoices(invoices).filter(v=>(!fRep.cust||v.customer===fRep.cust)&&v.date>=pf&&v.date<=pt);
-  const pOut=prev.filter(v=>v.voucher==='إخراج').reduce((a,v)=>a+v.total,0);
-  const pIn =prev.filter(v=>v.voucher==='إدخال').reduce((a,v)=>a+v.total,0);
-  const delta=(now,before)=>{
-    if(!before) return now?'<span class="up">جديد</span>':'';
-    const d=((now-before)/before)*100;
-    return `<span class="${d>=0?'up':'down'}">${d>=0?'▲':'▼'} ${Math.abs(d).toFixed(0)}%</span>`;
-  };
 
   /* ملخّص حسب الصنف */
   const agg={};
@@ -4614,18 +4633,9 @@ function drawRep(){
     <div><h2 style="margin:0;color:var(--g)">${one?`كشف ${esc(one)} ${dm(fRep.to).replace('-','/')}`:'كشوفات كل الزباين'}</h2>
       <div class="hint" style="margin:2px 0 0">الفترة من ${dmy(fRep.from)} إلى ${dmy(fRep.to)}</div></div>
   </div>
-  <div class="totals">
-    <div class="stat big"><span>الصافي</span><b>${sgm(gOut-gIn)}</b>
-      <div class="sub">اللي قبله ${sgm(pOut-pIn)}</div></div>
-    <div class="stat"><span><i class="dot"></i>إجمالي الإخراج</span><b>${fm(gOut)}</b>
-      <div class="sub">${delta(gOut,pOut)} عن ${fm(pOut)}</div></div>
-    <div class="stat"><span><i class="dot in"></i>إجمالي الإدخال</span><b>${fm(gIn)}</b>
-      <div class="sub">${delta(gIn,pIn)} عن ${fm(pIn)}</div></div>
-    <div class="stat"><span>عدد السندات</span><b>${L.length}</b>
-      <div class="sub">اللي قبله ${prev.length}</div></div>
-  </div>
+  ${repTotals(L,fRep.cust)}
   <div class="hint noprint" style="margin:-10px 4px 0">
-    المقارنة مع الفترة اللي قبلها: من ${dmy(pf)} إلى ${dmy(pt)}</div>
+    المقارنة مع الفترة اللي قبلها: من ${dmy(prevPeriod()[0])} إلى ${dmy(prevPeriod()[1])}</div>
   ${aggHtml}${html||(isAdmin()
       ? emptyCard('report','ما في حركة بهالفترة','غيّر الأسبوع أو الزبون من فوق.')
       : emptyCard('report','كشف هذا الأسبوع لسه ما صدر','رح يوصلك إشعار أول ما ينشره المدير.'))}`;
@@ -4767,7 +4777,9 @@ function pdfPart(name,title,sub,src){
   return {el,head};
 }
 const custPart=card=>{ const c=card.dataset.cust;
-  return pdfPart('كشف '+c,`كشف ${c} ${dm(fRep.to).replace('-','/')}`,`من ${dmy(fRep.from)} إلى ${dmy(fRep.to)}`,card); };
+  const p=pdfPart('كشف '+c,`كشف ${c} ${dm(fRep.to).replace('-','/')}`,`من ${dmy(fRep.from)} إلى ${dmy(fRep.to)}`,card);
+  p.el.querySelector('.statementHeader').insertAdjacentHTML('afterend',repTotals(repList().filter(v=>v.customer===c),c));
+  return p; };
 function dlBlob(blob,name){
   const a=document.createElement('a');
   a.href=URL.createObjectURL(blob); a.download=name;
