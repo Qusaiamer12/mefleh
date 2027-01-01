@@ -3783,16 +3783,19 @@ async function askPriceChange(invId,rowId){
   if(Math.abs(np-(+r.price||0))<0.0001){ notify('السعر نفسه — ما في تعديل','warn'); return; }
 
   if(adm){
-    const old=r.price, v2=invoices.find(x=>x.id===invId), r2=v2&&(v2.rows||[]).find(x=>x.id===rowId);
-    if(!r2){ notify('البند ما عاد موجود — افتح السند من جديد','bad'); return; }
-    const put=p=>{ r2.price=p; calcTotal(r2);
-      v2.total=+(v2.rows.reduce((a,x)=>a+(+x.total||0),0)).toFixed(4);
-      v2.savedAt=new Date().toISOString(); saveInv();
-      if(TAB==='invoices'&&$('invDetail')){ const keep=window.scrollY; drawInv(); viewInv(invId,true); window.scrollTo(0,keep); } };
-    put(np);
-    logAction('تعديل سعر',v2,`${r2.item}: ${fx(old)} → ${fx(np)}${rs?' — '+rs:''}`);
-    notify(`تعدّل سعر «${r2.item}» إلى ${fx(np)}`,'ok',8000,()=>{ put(old);
-      logAction('تراجع عن تعديل سعر',v2,`${r2.item}: ${fx(np)} → ${fx(old)}`); notify('رجع السعر القديم','ok'); });
+    /* مندوّر على السند كل مرة: ممكن توصل نسخة أحدث من جهاز ثاني قبل الحفظ أو التراجع */
+    const put=p=>{
+      const V=invoices.find(x=>x.id===invId), R=V&&(V.rows||[]).find(x=>x.id===rowId);
+      if(!R){ notify('البند ما عاد موجود — افتح السند من جديد','bad'); return null; }
+      const was=R.price; R.price=p; calcTotal(R);
+      V.total=+(V.rows.reduce((a,x)=>a+(+x.total||0),0)).toFixed(4);
+      V.savedAt=new Date().toISOString(); saveInv();
+      logAction('تعديل سعر',V,`${R.item}: ${fx(was)} → ${fx(p)}${rs?' — '+rs:''}`);
+      if(TAB==='invoices'&&$('invDetail')){ const keep=window.scrollY; drawInv(); viewInv(invId,true); window.scrollTo(0,keep); }
+      return {was};
+    };
+    const done=put(np);
+    if(done) notify(`تعدّل سعر «${r.item}» إلى ${fx(np)}`,'ok',8000,()=>{ if(put(done.was)) notify('رجع السعر القديم','ok'); });
     return;
   }
 
