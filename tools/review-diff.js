@@ -51,22 +51,48 @@ function fbConfig() {
   if (!key || !pid) throw new Error('ما لقيت FIREBASE_CONFIG بـ public/index.html');
   return { key, pid };
 }
-async function pull() {
+/* cacheFile (اختياري): بيحفظ المستندات اللي انقرت، والسحبة الجاي بتقرأ بس اللي تغيّر —
+   السحبة الكاملة ~1000 قراءة، والحد المجاني 50 ألف باليوم للكل (يعني للموقع كمان).
+   الملف فيه بيانات: برا المشروع دايمًا، ما بينرفع. */
+async function pull(cacheFile) {
   const { key, pid } = fbConfig();
   const a = await (await fetch(`https://identitytoolkit.googleapis.com/v1/accounts:signUp?key=${key}`,
     { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ returnSecureToken: true }) })).json();
   if (!a.idToken) throw new Error('تعذّر الدخول لفايربيس: ' + JSON.stringify(a.error || a));
-  const docs = {}; let pt = '';
-  do {
+  const H = { authorization: 'Bearer ' + a.idToken, 'content-type': 'application/json' };
+  const val = v => v.stringValue ?? (v.integerValue != null ? +v.integerValue : v.doubleValue ?? v.booleanValue ?? v.timestampValue ?? null);
+  const base = `https://firestore.googleapis.com/v1/projects/${pid}/databases/(default)/documents`;
+  let C = null;
+  if (cacheFile && fs.existsSync(cacheFile)) { try { C = JSON.parse(fs.readFileSync(cacheFile, 'utf8')); } catch (e) { C = null; } }
+  const docs = C ? C.docs : {}; let pt = '', reads = 0;
+  const put = d => { const id = d.name.split('/').pop(); docs[id] = {}; reads++;
+    for (const [k, v] of Object.entries(d.fields || {})) docs[id][k] = val(v); return id; };
+  if (C) {
+    const q = async value => { const r = await (await fetch(base + ':runQuery', { method: 'POST', headers: H, body: JSON.stringify({ structuredQuery: {
+        from: [{ collectionId: 'wh_sync' }], where: { fieldFilter: { field: { fieldPath: 't' }, op: 'GREATER_THAN_OR_EQUAL', value } } } }) })).json();
+      const bad = [].concat(r).find(x => x.error); if (bad) throw new Error(JSON.stringify(bad.error));
+      return [].concat(r).filter(x => x.document).map(x => x.document); };
+    /* الفهارس (_m): وقتها رقم. قطع المجموعة بتنقرا بس إذا وقت الفهرس تغيّر */
+    const was = Object.fromEntries(Object.entries(docs).filter(([i]) => i.endsWith('_m')).map(([i, x]) => [i, x.t]));
+    for (const d of await q({ integerValue: '0' })) {
+      const id = put(d); if (!id.endsWith('_m') || was[id] === docs[id].t) continue;
+      for (let i = 0; i < (docs[id].chunks || 1); i++) {
+        const r = await (await fetch(`${base}/wh_sync/${id.slice(0, -2)}_${i}`, { headers: H })).json();
+        if (r.error) throw new Error(JSON.stringify(r.error)); put(r); }
+    }
+    /* السندات: اللي انكتبت من آخر سحبة (مع دقيقتين احتياط) */
+    for (const d of await q({ timestampValue: new Date(Date.parse(C.since) - 12e4).toISOString() })) put(d);
+  } else do {
     const r = await (await fetch(`https://firestore.googleapis.com/v1/projects/${pid}/databases/(default)/documents/wh_sync?pageSize=300${pt ? '&pageToken=' + pt : ''}`,
       { headers: { authorization: 'Bearer ' + a.idToken } })).json();
     if (r.error) throw new Error(JSON.stringify(r.error));
-    for (const d of r.documents || []) {
-      const id = d.name.split('/').pop(); const f = d.fields || {}; docs[id] = {};
-      for (const [k, v] of Object.entries(f)) docs[id][k] = v.stringValue ?? (v.integerValue != null ? +v.integerValue : v.doubleValue ?? v.booleanValue ?? null);
-    }
+    for (const d of r.documents || []) put(d);
     pt = r.nextPageToken || '';
   } while (pt);
+  if (cacheFile) {
+    const since = Object.values(docs).map(x => x.t).filter(t => typeof t === 'string').sort().pop() || '1970-01-01T00:00:00Z';
+    fs.writeFileSync(cacheFile, JSON.stringify({ since, docs }), { mode: 0o600 });
+  }
   const data = {};
   for (const k of new Set(Object.keys(docs).filter(i => i.endsWith('_m')).map(i => i.slice(0, -2)))) {
     const m = docs[k + '_m']; let s = '';
@@ -92,7 +118,7 @@ async function pull() {
     }
     data.wh_invoices_v1 = [...map.values()].sort((a, b) => String(b.savedAt || '').localeCompare(String(a.savedAt || '')));
   }
-  return { pulledAt: new Date().toISOString(), voucherDocs: vids.length, data };
+  return { pulledAt: new Date().toISOString(), voucherDocs: vids.length, reads, data };
 }
 /* بيقبل: سحب {data:{wh_invoices_v1..}} أو نسخة احتياطية {invoices,items..} */
 function invoicesOf(snap) {
