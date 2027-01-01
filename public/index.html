@@ -175,6 +175,11 @@ pre.wa{background:#f8fafc;border:1px solid var(--line);border-radius:12px;paddin
 .pdfMode table td,.pdfMode table th{padding:3px 5px}
 .pdfMode tr{page-break-inside:avoid}
 .pdfMode .reportLogo{width:90px}
+.pdfMode .statementHeader{flex-direction:row-reverse;justify-content:space-between;border-bottom:2px solid #075e35;padding-bottom:10px;margin-bottom:12px}
+.pdfMode .statementHeader h2{font-size:24px;color:#075e35}
+.pdfMode.pdfHead{padding:4px 6px 8px}
+.pdfHead div{display:flex;justify-content:space-between;align-items:baseline}
+.pdfHead b{font-size:16px;color:#075e35}.pdfHead span{font-size:12.5px;font-weight:600;color:#333}
 .revTag{display:inline-block;font-size:11px;font-weight:700;padding:1px 7px;border-radius:999px;
   background:#fff4c2;color:#7a5a00;border:1px solid #f0c000;white-space:nowrap}
 .statementHeader{display:flex;align-items:center;justify-content:center;gap:14px;margin-bottom:10px}
@@ -441,12 +446,6 @@ table.sheet tr.colHead th{background:#0d3f26;color:#fff;font-size:12.5px;font-we
 details.card summary{cursor:pointer;font-size:15px;color:var(--g);list-style:revert}
 details.card summary::marker{color:var(--g)}
 
-.tzTag{background:#ffffff26;border:1px solid #ffffff40;border-radius:6px;padding:1px 7px;
-  font-size:11px;margin-right:6px}
-.netDot{font-size:11.5px;font-weight:700;border-radius:99px;padding:1px 9px;
-  border:1px solid #ffffff40}
-.netDot.on{background:#ffffff26;color:#d7ffe9}
-.netDot.off{background:#7a1f1f;color:#ffd9d9}
 .kbd2{display:inline-block;background:#fff;border:1px solid #b9c6cf;border-bottom-width:2px;
   border-radius:6px;padding:2px 8px;font-size:12.5px;font-weight:700;color:#334}
 .imgPrev{display:flex;gap:14px;align-items:flex-start;margin-top:12px;flex-wrap:wrap}
@@ -496,8 +495,8 @@ details.card summary::marker{color:var(--g)}
   /* الجدول ما ينقسم بشكل يقطع صف، والترويسة تتكرر بكل صفحة */
   .tw,.scroll{overflow:visible !important;border:0;box-shadow:none;margin:0;padding:0}
   table{page-break-inside:auto;border-collapse:collapse;width:100%}
-  thead{display:table-row-group}
-  tfoot{display:table-row-group}
+  thead{display:table-header-group}
+  tfoot{display:table-footer-group}
   tr{page-break-inside:avoid;page-break-after:auto}
   th{background:#075e35 !important;color:#fff !important;
      -webkit-print-color-adjust:exact;print-color-adjust:exact}
@@ -519,7 +518,6 @@ details.card summary::marker{color:var(--g)}
     -webkit-print-color-adjust:exact;print-color-adjust:exact}
   .ledTo{background:#f6fbf8 !important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
   .ledLogo{width:120px}
-  .custHead{border-bottom:2px solid #075e35}
   details.card{display:block}
   details.card summary{display:none}
   .statementHeader{break-inside:avoid}
@@ -527,7 +525,31 @@ details.card summary::marker{color:var(--g)}
   .totals{display:grid;grid-template-columns:repeat(4,1fr);gap:6mm}
   a[href]:after{content:''}
   .noprint,.noprint *{display:none !important}
+  /* اسم الزبون والفترة وعناوين الأعمدة بأول كل صفحة (كانوا بأول صفحة بس)، ومعهم هامش
+     من فوق وتحت عشان الطابعة ما تقص أول سطر */
+  .pgHead{display:table-header-group !important}
+  .pgFoot{display:table-footer-group !important}
+  table.sheet .pgHead .pgName th,table .pgHead .pgName th{background:#fff !important;color:#111 !important;
+    border:0 !important;border-style:hidden !important;padding:8mm 0 2mm !important;text-align:right}
+  .pgName div{display:flex;justify-content:space-between;align-items:baseline;gap:10mm}
+  .pgName b{font-size:13pt;color:#075e35}
+  .pgName span{font-size:10pt;font-weight:600;color:#333}
+  table .pgFoot td{height:9mm;padding:0 !important;border:0 !important;border-style:hidden !important;background:#fff !important}
+  tbody tr.colHead{display:none}
+  .cust ~ .cust{break-before:page;page-break-before:always}
+  .custHead{display:none}
+  .secRow{break-after:avoid;page-break-after:avoid}
+  .statementHeader{flex-direction:row-reverse;justify-content:space-between !important;
+    border-bottom:2px solid #075e35 !important;border-radius:0 !important;padding-bottom:4mm !important;margin-bottom:5mm !important}
+  .statementHeader h2{font-size:20pt !important;color:#075e35 !important}
+  .statementHeader .hint{font-size:11pt !important;color:#222 !important;margin-top:1mm !important}
+  .totals{margin-bottom:0 !important}
+  .stat.big{background:#fff !important}
+  #repBox,#invBox,#ledBox{display:block}
+  /* سند مفتوح: بينطبع لحاله، مش معه خانات البحث وكل القائمة */
+  #view.oneInv > *:not(#invBox),#view.oneInv #invBox > *:not(#invDetail){display:none !important}
 }
+.pgHead,.pgFoot{display:none}
 
 /* =====================================================================
    الواجهة v2 — تصميم محاسبي نظيف (للشاشة بس؛ الطباعة بتضل زي ما هي)
@@ -555,12 +577,22 @@ header{background:var(--surf);color:var(--txt);box-shadow:none;border-bottom:1px
 .brandLogo{display:none}
 .brandText h1{font-size:18px;font-weight:600;color:var(--txt);letter-spacing:0}
 .brandText p{display:none}
-.hdrInfo{color:var(--mut);font-size:12px;line-height:1.7;display:flex;flex-direction:column;align-items:flex-end}
-.hdrInfo b{color:var(--txt2);font-weight:600}
-.tzTag{background:#f1f4f2;border:1px solid var(--line);color:var(--mut);border-radius:6px}
-.netDot{border:1px solid var(--line);font-weight:600;font-size:11.5px}
-.netDot.on{background:#edf7f1;color:var(--ok);border-color:#cfe6d8}
-.netDot.off{background:#fdecea;color:var(--r);border-color:#f6cdc8}
+.hdrInfo{color:var(--mut);font-size:13px;display:flex;align-items:center;gap:16px}
+#hdrDate{white-space:nowrap}
+#hdrDate b{color:var(--txt2);font-weight:600;margin-inline-start:12px;padding-inline-start:12px;border-inline-start:1px solid var(--line2)}
+.hStat{display:inline-flex;align-items:center;gap:7px;white-space:nowrap;font-size:12.5px;font-weight:600;
+  color:var(--txt2);background:#f6f8f7;border:1px solid var(--line);border-radius:99px;padding:5px 12px}
+.hStat i{width:8px;height:8px;border-radius:50%;background:#98a39d;flex:0 0 auto}
+.hStat .hAt{color:var(--mut);font-weight:500;border-inline-start:1px solid var(--line2);padding-inline-start:8px}
+.hStat.on i{background:#12a150;box-shadow:0 0 0 3px rgba(18,161,80,.15)}
+.hStat.busy i{background:#d99413;animation:hPulse 1s ease-in-out infinite alternate}
+.hStat.warn{background:var(--amb-s);border-color:var(--amb-l);color:var(--amb)}.hStat.warn i{background:#d99413}
+.hStat.off{background:#fdecea;border-color:#f6cdc8;color:var(--r)}.hStat.off i{background:#d92d20}
+@keyframes hPulse{to{opacity:.35}}
+#newVer{border:1px solid var(--gold);background:#fff8e6;color:#7a4a05;border-radius:99px;padding:5px 14px;
+  font:inherit;font-size:12.5px;font-weight:700;cursor:pointer;white-space:nowrap}
+#newVer:hover{background:#fdeecf}
+#newVer.hide{display:none}
 #navNotch{display:none !important}
 
 /* ---------- القائمة الجانبية ---------- */
@@ -654,6 +686,9 @@ table.sheet td,table.sheet th{border-color:#d9dfdc}
 
 /* ---------- الأرقام ---------- */
 .totals{gap:12px;margin-bottom:0}
+#repBox,#invBox,#ledBox{display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
+.card .grid{align-items:end}
+@media(min-width:1001px){.card .grid.g4{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}}
 .box,.stat{background:var(--surf);border:1px solid var(--line);border-radius:12px;padding:14px 16px;
   text-align:right;box-shadow:var(--sh)}
 .box span,.stat span{font-size:12.5px;color:var(--mut);font-weight:500}
@@ -763,6 +798,7 @@ td[data-f="notes"] .flagNote{min-width:150px}
 
 /* ---------- الشاشات الصغيرة ---------- */
 @media(max-width:900px){
+  #hdrDate{display:none}
   header{padding:0 14px}
   .brandLogo{display:block;width:30px;height:30px;border-radius:7px}
 }
@@ -770,7 +806,10 @@ td[data-f="notes"] .flagNote{min-width:150px}
   main{padding:12px;gap:12px}
   .card{padding:14px;border-radius:12px}
   header{height:56px}
-  .hdrInfo{display:none}
+  .hdrInfo{display:flex;gap:8px;margin-right:0}
+  .hStat{padding:4px 10px;font-size:12px}
+  .hStat .hAt{display:none}
+  #newVer{padding:4px 10px;font-size:12px}
   .brandText{min-width:0;flex:1}
   .brandText h1{font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   nav.tabs{border-left:0}
@@ -790,8 +829,9 @@ td[data-f="notes"] .flagNote{min-width:150px}
       <p><span class="brandSub">ALMEFLEH</span> — منذ 1972 · شركة عبد الرؤوف المفلح وأولاده</p>
     </div>
     <div class="hdrInfo">
+      <button id="newVer" class="hide" onclick="location.reload()">في نسخة أحدث · تحديث</button>
       <div id="hdrDate"></div>
-      <div><span id="netDot"></span> <span id="hdrSave"></span></div>
+      <div id="clDot" class="hStat" role="status"><i></i><span>بيتصل…</span></div>
     </div>
   </div>
 </header>
@@ -835,6 +875,12 @@ function dayNameOf(dateStr){
   const d=new Date(dateStr+'T12:00:00');   /* الظهر: يتفادى فروق التوقيت */
   return isNaN(d)?'':AR_DAYS[d.getDay()];
 }
+/* كل أرقام النظام 1 2 3 — فالتاريخ والساعة زيهم. اللي انحفظ قديمًا بأرقام هندية بينقلب وقت العرض */
+const LOC='ar-JO-u-nu-latn';
+const nowTxt=()=>new Date().toLocaleString(LOC,{dateStyle:'short',timeStyle:'short'});
+const ltn=s=>String(s??'').replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d));
+/* 2026-12-30 ← 30/12/2026 */
+const dmy=d=>{ const m=String(d||'').match(/^(\d{4})-(\d{2})-(\d{2})/); return m?`${m[3]}/${m[2]}/${m[1]}`:String(d||''); };
 const uid = () => Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 /* ===== التنبيهات: توست ملوّن مع زر تراجع اختياري ===== */
 function toast(msg,ms=2200){ notify(msg,'ok',ms); }
@@ -1148,7 +1194,7 @@ const byNewest=a=>a.slice().sort((x,y)=>String(y.at||'').localeCompare(String(x.
 function notifyUser(toUser,title,body,kind,link){
   notes.unshift({id:uid(),to:String(toUser||'').toLowerCase(),title,body:body||'',
     kind:kind||'info',link:link||'',read:false,
-    at:new Date().toISOString(),t:new Date().toLocaleString('ar-JO')});
+    at:new Date().toISOString(),t:nowTxt()});
   notes=byNewest(notes);
   if(notes.length>400) notes.length=400;      /* بيروح الأقدم */
   saveNotes();
@@ -1172,13 +1218,13 @@ function tickClock(){
   const el=$('hdrDate'); if(!el) return;
   const tz=TZ(), now=new Date();
   try{
-    const dd=new Intl.DateTimeFormat('ar-JO',{weekday:'long',day:'numeric',month:'long',
+    const dd=new Intl.DateTimeFormat(LOC,{weekday:'long',day:'numeric',month:'long',
       year:'numeric',timeZone:tz}).format(now);
-    const tt=new Intl.DateTimeFormat('ar-JO',{hour:'2-digit',minute:'2-digit',
+    const tt=new Intl.DateTimeFormat(LOC,{hour:'numeric',minute:'2-digit',
       hour12:true,timeZone:tz}).format(now);
-    el.innerHTML=`${dd} · <b>${tt}</b> <span class="tzTag">${esc(tz)}</span>`;
+    el.innerHTML=`<bdi>${dd}</bdi><b><bdi dir="rtl">${tt}</bdi></b>`; el.title='المنطقة الزمنية: '+tz;
   }catch(e){
-    el.textContent=now.toLocaleString('ar-JO');
+    el.textContent=nowTxt();
   }
 }
 
@@ -1187,11 +1233,38 @@ setInterval(()=>{ fetch('/api/health').catch(()=>{}); }, 10 * 60 * 1000);
 
 function startClock(){ tickClock(); clearInterval(CLOCK); CLOCK=setInterval(tickClock,30000); }
 
-function markSaved(){$('hdrSave').textContent='💾 محفوظ '+new Date().toLocaleTimeString('ar-JO');}
+/* حالة النظام بالترويسة: مؤشر واحد (كانوا ثلاثة جنب بعض: إنترنت، سحابة، آخر حفظ).
+   «متصل ومحفوظ» = كل شي وصل السحابة. فحص المزامنة بيعتمد على كلمة «متصل» بـ #clDot */
+const HS={txt:'بيتصل…',cls:'busy',tip:'',at:null};
+function paintStatus(){
+  const d=$('clDot'); if(!d) return;
+  const off=navigator.onLine===false;
+  const at=HS.at?HS.at.toLocaleTimeString(LOC,{hour:'numeric',minute:'2-digit'}):'';
+  d.className='hStat '+(off?'off':HS.cls);
+  d.innerHTML=`<i></i><span>${off?'بدون إنترنت':esc(HS.txt)}</span>${at?`<span class="hAt">آخر حفظ ${at}</span>`:''}`;
+  d.title=off?'شغلك بينحفظ على هذا الجهاز، وبيترفع لحاله أول ما يرجع الإنترنت. التحليل الذكي والصور مش متاحين هسا.':HS.tip;
+}
+function markSaved(){ HS.at=new Date(); paintStatus(); }
+/* الصفحة بتضل مفتوحة أيام، فأي تصليح بينزل ما بيوصلها لحد ما تتحدّث. منقارن تاريخ
+   النسخة المفتوحة مع اللي عالسيرفر، وإذا في أحدث بيطلع زر «تحديث» بالترويسة */
+let _verAt=0;
+async function checkVersion(){
+  if(Date.now()-_verAt<5*60*1000) return;
+  _verAt=Date.now();
+  try{
+    const r=await fetch('/',{method:'HEAD',cache:'no-store'});
+    const now=Date.parse(r.headers.get('last-modified')||''), mine=new Date(document.lastModified).getTime();
+    /* lastModified نص بدون منطقة زمنية، فمنتجاهل أي فرق بأرباع ساعة كاملة */
+    const d=now-mine;
+    if(r.ok&&now&&mine&&Math.abs(d-Math.round(d/9e5)*9e5)>2000) $('newVer').classList.remove('hide');
+  }catch(e){}
+}
+setInterval(checkVersion,10*60*1000);
+document.addEventListener('visibilitychange',()=>{ if(!document.hidden) checkVersion(); });
 /* ===== سلة المحذوفات: آخر 50 عملية حذف قابلة للاسترجاع ===== */
 function toTrash(kind,label,payload){
   trash.unshift({id:uid(),kind,label,payload,at:new Date().toISOString(),
-                 t:new Date().toLocaleString('ar-JO')});
+                 t:nowTxt()});
   if(trash.length>50) trash.length=50;
   saveTrash();
 }
@@ -1224,7 +1297,7 @@ function restoreTrash(tid){
 }
 
 function logAction(type,inv,details){
-  logs.unshift({t:new Date().toLocaleString('ar-JO'),iso:new Date().toISOString(),type,
+  logs.unshift({t:nowTxt(),iso:new Date().toISOString(),type,
     invoice:inv?.no||'',customer:inv?.customer||'',details:details||''});
   if(logs.length>600) logs.length=600; saveLog();
 }
@@ -2299,7 +2372,7 @@ async function promptChangePw(forced){
   Object.assign(rec,await makePw(a)); rec.mustChange=false;
   rec.shown=a;                       /* تظهر بقائمة المدير */
   rec.setBy=rec.name||rec.user;      /* مين غيّرها */
-  rec.changedAt=new Date().toLocaleString('ar-JO');
+  rec.changedAt=nowTxt();
   saveSet();
   /* تنبيه المدراء إنه غيّر كلمة سره */
   usersList().filter(u=>u.role==='admin'&&u.id!==rec.id).forEach(adm=>
@@ -2374,7 +2447,7 @@ async function addFlag(invId,rowId){
   const v=invoices.find(x=>x.id===invId); if(!v) return;
   const f0={row:rowId||null};
   const res=await ask({title:'إضافة ملاحظة',ok:'حفظ الملاحظة',
-    body:`<div class="flagCtx">${esc(v.no)} · ${esc(v.customer)} · ${esc(v.date)} · ${esc(v.voucher)}</div>
+    body:`<div class="flagCtx">${esc(v.no)} · ${esc(v.customer)} · ${dmy(v.date)} · ${esc(v.voucher)}</div>
       <div style="margin:6px 0 10px">${flagWhat(v,f0)}</div>
       <textarea id="__fl" class="mInput" placeholder="شو الشي اللي شاكك فيه؟" style="min-height:96px"></textarea>`});
   const text=res&&res.vals?String(res.vals.__fl||'').trim():'';
@@ -2433,7 +2506,7 @@ function vFlags(){
                       &&(!fFlags.cust||x.v.customer===fFlags.cust))
              .sort((a,b)=>String(b.f.at).localeCompare(String(a.f.at)));
   const by={}; L.forEach(x=>(by[x.v.customer]=by[x.v.customer]||[]).push(x));
-  const when=iso=>{ try{ return new Date(iso).toLocaleString('ar-JO',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}); }catch(e){ return ''; } };
+  const when=iso=>{ try{ return new Date(iso).toLocaleString(LOC,{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}); }catch(e){ return ''; } };
   const seg=(k,l,n)=>`<button class="seg ${fFlags.st===k?'on':''}" onclick="fFlags.st=${jsArg(k)};vFlags()">${l}<span>${n}</span></button>`;
   $('view').innerHTML=`
   <div class="card">
@@ -2452,7 +2525,7 @@ function vFlags(){
     <div class="tw"><table class="flagTbl">
       <thead><tr><th>التاريخ</th><th>السند</th><th>البند</th><th>الملاحظة</th><th>بواسطة</th><th></th></tr></thead>
       <tbody>${by[c].map(({v,f})=>`<tr class="${f.done?'fDone':''}">
-        <td class="nowrap">${esc(v.date)}</td>
+        <td class="nowrap">${dmy(v.date)}</td>
         <td class="nowrap"><b>${esc(v.no)}</b><div class="mut sm">${esc(v.voucher)}</div></td>
         <td class="name">${flagWhat(v,f)}</td>
         <td class="name flagTxt">${esc(f.text)}${f.done?`<div class="mut sm">تمت — ${esc(f.doneBy||'')} ${when(f.doneAt)}</div>`:''}</td>
@@ -2471,7 +2544,7 @@ function vFlags(){
 
 function go(t){
   if(t!=='invoices'&&fInvSaved){ fInv=fInvSaved; fInvSaved=null; fInvFrom=''; }
-  TAB=t; render();
+  TAB=t; invOpen=''; $('view').classList.remove('oneInv'); render();
   try{ if(window.innerWidth<=900) setNav(false); }catch(e){}
   try{ window.scrollTo(0,0); }catch(e){}
 }
@@ -2552,10 +2625,10 @@ function vRequests(){
       <div class="reqBody">
         <div class="priceFlow"><span class="old">${fx(q.oldPrice)}</span> ←
           <span class="new">${fx(q.newPrice)}</span></div>
-        <div class="mut">من ${esc(q.byName)} · ${esc(q.t)}
+        <div class="mut">من ${esc(q.byName)} · ${esc(ltn(q.t))}
           ${q.reason?`<br>السبب: ${esc(q.reason)}`:''}
           ${q.reject?`<br>سبب الرفض: ${esc(q.reject)}`:''}
-          ${q.decidedAt?`<br>القرار: ${esc(q.decidedBy)} · ${esc(q.decidedAt)}`:''}</div>
+          ${q.decidedAt?`<br>القرار: ${esc(q.decidedBy)} · ${esc(ltn(q.decidedAt))}`:''}</div>
       </div>
       ${q.status==='pending'?`<div class="row" style="margin-top:10px">
         <button class="btn" onclick="approveReq(${jsArg(q.id)})">✅ وافق</button>
@@ -2600,7 +2673,7 @@ function vMessages(){
       ${thread.length?thread.map(m=>`
         <div class="bubble ${String(m.from).toLowerCase()===me?'mine':'theirs'}">
           <div class="bTxt">${esc(m.text)}</div>
-          <div class="bMeta">${esc(m.t)}</div>
+          <div class="bMeta">${esc(ltn(m.t))}</div>
         </div>`).join('')
         :'<div class="mut" style="text-align:center;padding:24px">ما في رسائل بعد — ابدأ المحادثة 👋</div>'}
     </div>
@@ -2617,7 +2690,7 @@ function sendMsg(){
   const t=el.value.trim(); if(!t) return;
   if(!msgWith){ notify('اختر عضو أولًا','warn'); return; }
   msgs.push({id:uid(),from:SESSION.user,fromName:SESSION.name,to:msgWith,
-    text:t,read:false,at:new Date().toISOString(),t:new Date().toLocaleString('ar-JO')});
+    text:t,read:false,at:new Date().toISOString(),t:nowTxt()});
   if(msgs.length>2000) msgs.splice(0,msgs.length-2000);
   saveMsgs();
   notifyUser(msgWith,'رسالة جديدة من '+SESSION.name,t.slice(0,80),'msg','messages');
@@ -2639,7 +2712,7 @@ function vAlerts(){
   ${L.length?L.map(n=>`
     <div class="card noteCard ${esc(n.kind)} ${n.read?'':'fresh'}">
       <div class="reqTop"><b>${esc(n.title)}</b>
-        <span class="mut" style="font-size:11.5px">${esc(n.t)}</span></div>
+        <span class="mut" style="font-size:11.5px">${esc(ltn(n.t))}</span></div>
       ${n.body?`<div style="margin-top:6px">${esc(n.body)}</div>`:''}
       ${n.link?`<div class="row" style="margin-top:9px">
         <button class="btn sec sm" onclick="go(${jsArg(n.link)})">فتح</button></div>`:''}
@@ -2874,7 +2947,7 @@ function drawLedger(){
       <td class="name">${esc(e.desc)}</td>
       <td class="amt vOut">${d?fx(d):''}</td>
       <td class="amt vIn">${c?fx(c):''}</td>
-      <td class="amt"><b>${fx(run)}</b></td>
+      <td class="amt"><b>${sg(run)}</b></td>
       <td class="noprint"><button class="btn danger sm" onclick="delLedRow(${jsArg(e.id)})">حذف</button></td>
     </tr>`;}).join('');
   const bal=deb-cre;
@@ -2900,7 +2973,7 @@ function drawLedger(){
       <tbody>${body||'<tr><td colspan="7" class="mut">ما في حركات بهالفترة</td></tr>'}
         <tr class="tot"><td colspan="3">المجموع</td>
           <td class="amt">${fx(deb)}</td><td class="amt">${fx(cre)}</td>
-          <td class="amt">${fx(bal)}</td><td class="noprint"></td></tr>
+          <td class="amt">${sg(bal)}</td><td class="noprint"></td></tr>
         <tr class="net"><td colspan="5">${bal>=0?'الرصيد المستحق على':'الرصيد المستحق لـ'} ${esc(ledClient)}</td>
           <td class="amt">${fx(Math.abs(bal))}</td><td class="noprint"></td></tr>
       </tbody></table></div>
@@ -3531,17 +3604,18 @@ function drawConsumption(){
     <div class="tw"><table>
     <thead><tr><th>الصنف (مع الوزن)</th><th>إخراج (مبيعات)</th><th>إدخال (مرتجعات)</th><th>الصافي (الاستهلاك)</th></tr></thead>
     <tbody>${arr.length>1?`<tr class="totRow"><td><b>المجموع (كل الأحجام)</b></td><td class="vOut"><b>${+arr.reduce((a,x)=>a+x.out,0).toFixed(3)}</b></td>
-      <td class="vIn"><b>${+arr.reduce((a,x)=>a+x.inn,0).toFixed(3)}</b></td><td><b>${+arr.reduce((a,x)=>a+x.net,0).toFixed(3)}</b></td></tr>`:''}
+      <td class="vIn"><b>${+arr.reduce((a,x)=>a+x.inn,0).toFixed(3)}</b></td><td><b><bdi dir="ltr">${+arr.reduce((a,x)=>a+x.net,0).toFixed(3)}</bdi></b></td></tr>`:''}
     ${arr.length?arr.map(x=>`<tr>
       <td><b>${esc(x.item)}</b></td>
       <td class="vOut">${+x.out.toFixed(3)}</td>
       <td class="vIn">${+x.inn.toFixed(3)}</td>
-      <td><b>${+x.net.toFixed(3)}</b></td>
+      <td><b><bdi dir="ltr">${+x.net.toFixed(3)}</bdi></b></td>
       </tr>`).join(''):'<tr><td colspan="4">لا يوجد حركة أصناف مطابقة</td></tr>'}</tbody>
     </table></div>
   </div>`;
 }
 
+let invOpen='';                     /* السند المفتوح تحت القائمة — بينطبع لحاله */
 function vInvoices(){
   /* فلتر «بس واتساب» ما بيضل شغّال وهو مخفي (بعد ما تخلص مراجعة آخر سند) */
   if(fInv.rev&&!invoices.some(v=>v.review)) fInv.rev=false;
@@ -3583,6 +3657,7 @@ function invFiltered(){
 }
 function drawInv(){
   if(!$('invBox')) return;
+  invOpen=''; $('view').classList.remove('oneInv'); document.title=screenTitle();
   const L=invFiltered();
   const out=L.filter(v=>v.voucher==='إخراج').reduce((a,v)=>a+v.total,0);
   const inn=L.filter(v=>v.voucher==='إدخال').reduce((a,v)=>a+v.total,0);
@@ -3591,14 +3666,14 @@ function drawInv(){
     <div class="stat"><span>عدد السندات</span><b>${L.length}</b></div>
     <div class="stat"><span>مجموع الإخراج</span><b class="vOut">${fx(out)}</b></div>
     <div class="stat"><span>مجموع الإدخال</span><b class="vIn">${fx(inn)}</b></div>
-    <div class="stat"><span>الصافي</span><b>${fx(out-inn)}</b></div>
+    <div class="stat"><span>الصافي</span><b>${sg(out-inn)}</b></div>
   </div>
   <div class="card">
     <div class="tw"><table>
     <thead><tr><th>رقم السند</th><th>التاريخ</th><th>الزبون</th><th>النوع</th>
       <th>البنود</th><th>الإجمالي</th><th>إجراءات</th></tr></thead>
     <tbody>${L.length?L.map(v=>`<tr>
-      <td><b>${esc(v.no)}</b>${v.note?` <span class="vNote">${esc(v.note)}</span>`:''}${v.review&&isAdmin()?' <span class="revTag" title="مستورد من واتساب — بحاجة مراجعة">🟡 واتساب</span>':''}${isAdmin()&&openFlagsOf(v)?` <span class="flagTag" title="ملاحظات مفتوحة">${FLAG_SVG}${openFlagsOf(v)}</span>`:''}</td><td>${esc(v.date)}</td><td>${esc(v.customer)}</td>
+      <td><b>${esc(v.no)}</b>${v.note?` <span class="vNote">${esc(v.note)}</span>`:''}${v.review&&isAdmin()?' <span class="revTag" title="مستورد من واتساب — بحاجة مراجعة">🟡 واتساب</span>':''}${isAdmin()&&openFlagsOf(v)?` <span class="flagTag" title="ملاحظات مفتوحة">${FLAG_SVG}${openFlagsOf(v)}</span>`:''}</td><td class="nowrap">${dmy(v.date)}</td><td>${esc(v.customer)}</td>
       <td class="${v.voucher==='إخراج'?'vOut':'vIn'}">${esc(v.voucher)}</td>
       <td>${v.rows.length}</td><td><b>${fx(v.total)}</b></td>
       <td>
@@ -3614,16 +3689,20 @@ function viewInv(id,noScroll){
   const v=invoices.find(x=>x.id===id); if(!v)return;
   if(!isAdmin() && v.customer!==myCustomer()){ notify('ما إلك صلاحية','bad'); return; }
   if(!$('invDetail')) return;      /* التبويب مش مفتوح */
+  invOpen=v.id; $('view').classList.add('oneInv'); document.title=screenTitle();
   const adm=isAdmin(), vFl=adm?rowFlags(v,null):[];
+  const INV_COLS=['#','اليوم','الصنف','الوزن','الوحدة','العدد','سعر العبوة','الإجمالي'];
   const flagList=fl=>fl.map(f=>`<div class="flagNote"><span class="fIco">${FLAG_SVG}</span>
       <span class="flagTxt">${esc(f.text)}</span><span class="mut sm">— ${esc(f.by||'')}</span>
       <button class="lnk" onclick="resolveFlag(${jsArg(v.id)},${jsArg(f.id)},true)">تمت</button></div>`).join('');
   $('invDetail').innerHTML=`<div class="card watermark">
     <div class="statementHeader"><img class="reportLogo" src="${BADGE}" alt="ALMEFLEH">
-      <h2 style="color:var(--g)">سند ${esc(v.voucher)} — ${esc(v.no)}</h2></div>
-    <p class="hint">${esc(v.customer)} • ${esc(v.date)}${v.note?` <span class="vNote">${esc(v.note)}</span>`:''}</p>
+      <div><h2 style="color:var(--g)">سند ${esc(v.voucher)} — ${esc(v.customer)}</h2>
+      <div class="hint" style="margin:2px 0 0">رقم السند <bdi>${esc(v.no)}</bdi> · ${esc(dayNameOf(v.date))} ${dmy(v.date)}</div></div></div>
+    <p class="hint">${v.note?` <span class="vNote">${esc(v.note)}</span>`:''}</p>
     ${vFl.length?`<div class="noprint">${flagList(vFl)}</div>`:''}
-    <div class="tw"><table><thead><tr><th>#</th><th>اليوم</th><th>الصنف</th><th>الوزن</th>
+    <div class="tw"><table>${pgHead(`سند ${v.voucher} — ${v.customer}`,`${String(v.no||'').replace(/\/CK$/,'')} · ${dmy(v.date)}`,INV_COLS)}
+    <thead class="noprint"><tr><th>#</th><th>اليوم</th><th>الصنف</th><th>الوزن</th>
     <th>الوحدة</th><th>العدد</th><th>سعر العبوة</th><th>الإجمالي</th>${adm?'<th class="noprint">ملاحظة</th>':''}</tr></thead><tbody>
     ${v.rows.map((r,i)=>{
       const pend=reqs.find(q=>q.invId===v.id&&q.rowId===r.id&&q.status==='pending');
@@ -3632,19 +3711,19 @@ function viewInv(id,noScroll){
       <td>${i+1}</td><td>${esc(r.day)}</td><td class="name">${esc(r.item)}${fl.length?flagList(fl):''}</td>
       <td>${esc(r.weight)}</td><td>${esc(r.unit||'—')}</td><td>${esc(r.qty)}</td>
       <td class="priceCell ${pend?'pendPrice':''}"
-          onclick="askPriceChange(${jsArg(v.id)},${jsArg(r.id)})" title="اضغط لطلب تعديل السعر">
-        ${fx(r.price)}
+          onclick="askPriceChange(${jsArg(v.id)},${jsArg(r.id)})" title="${adm?'اضغط لتعديل السعر':'اضغط لطلب تعديل السعر'}">
+        ${r.price===''||r.price==null?'—':fx(r.price)}
         ${pend?`<div class="pendTag">بانتظار الموافقة: ${fx(pend.newPrice)}</div>`
                :`<span class="editHint">✎</span>`}</td>
       <td>${fx(r.total)}</td>
       ${adm?`<td class="noprint"><button class="flagBtn" title="ملاحظة على هذا البند" onclick="addFlag(${jsArg(v.id)},${jsArg(r.id)})">${FLAG_SVG}<span>ملاحظة</span></button></td>`:''}</tr>`;}).join('')}
     <tr class="tot"><td colspan="7">الإجمالي</td><td>${fx(v.total)}</td>${adm?'<td class="noprint"></td>':''}</tr>
     </tbody></table></div>
-    <p class="hint">💡 اضغط على أي <b>سعر</b> بالجدول عشان تطلب تعديله.</p>
+    <p class="hint noprint">اضغط على أي <b>سعر</b> بالجدول ${adm?'لتعديله':'عشان تطلب تعديله'}.</p>
     ${v.review&&isAdmin()?`<div class="note noprint">🟡 هذا السند مستورد من شات واتساب — راجع البنود والأسعار،
       وعدّل من «تعديل» إذا في غلط.</div>`:''}
     <div class="row" style="margin-top:12px">
-      <button class="btn blue" onclick="printAs(${jsArg(`سند ${v.voucher} ${String(v.no||'').replace(/\/CK$/,'')} ${v.customer} بتاريخ ${dm(v.date)}`)})">🖨️ طباعة / PDF</button>
+      <button class="btn blue" onclick="printAs(screenTitle())">🖨️ طباعة / PDF</button>
       ${adm?`<button class="btn sec" onclick="addFlag(${jsArg(v.id)},null)">ملاحظة على السند</button>`:''}
       ${v.review&&isAdmin()?`<button class="btn" onclick="markReviewed(${jsArg(v.id)})">✔ تمت المراجعة</button>`:''}
     </div></div>`;
@@ -3652,7 +3731,7 @@ function viewInv(id,noScroll){
 }
 function markReviewed(id){
   const v=invoices.find(x=>x.id===id); if(!v||!isAdmin()) return;
-  v.review=false; saveInv();
+  v.review=false; v.savedAt=new Date().toISOString(); saveInv();
   logAction('مراجعة',v,'سند مستورد من واتساب — تمت مراجعته');
   if(fInv.rev&&!invoices.some(x=>x.review)){ fInv.rev=false; vInvoices(); } else drawInv();
   viewInv(id); notify('✔ تمت مراجعة السند '+v.no,'ok');
@@ -3688,10 +3767,11 @@ async function askPriceChange(invId,rowId){
   const dup=reqs.find(q=>q.invId===invId&&q.rowId===rowId&&q.status==='pending');
   if(dup){ notify('في طلب معلّق على هذا البند','warn'); return; }
 
-  const ok=await ask({title:'طلب تعديل سعر',ok:'إرسال الطلب',
+  const adm=isAdmin();             /* المدير بيعدّل فورًا — كان بيعمل طلب ويوافق لحاله عليه */
+  const ok=await ask({title:adm?'تعديل السعر':'طلب تعديل سعر',ok:adm?'احفظ السعر':'إرسال الطلب',
     body:`<b>${esc(r.item)}</b> ${esc(r.weight??'')}${esc(r.unit||'')} — سند ${esc(v.no)}<br>
       السعر الحالي: <b>${fx(r.price)}</b><br><br>
-      <label>السعر الجديد المطلوب</label>
+      <label>${adm?'السعر الجديد':'السعر الجديد المطلوب'}</label>
       <input id="__np" type="number" step="any" class="mInput" value="${esc(r.price)}">
       <label style="margin-top:8px">سبب التعديل (اختياري)</label>
       <input id="__nr" class="mInput" placeholder="مثال: السعر المتفق عليه 5.5">`});
@@ -3702,11 +3782,25 @@ async function askPriceChange(invId,rowId){
   if(isNaN(np)||np<0){ notify('اكتب سعر صحيح','warn'); return; }
   if(Math.abs(np-(+r.price||0))<0.0001){ notify('السعر نفسه — ما في تعديل','warn'); return; }
 
+  if(adm){
+    const old=r.price, v2=invoices.find(x=>x.id===invId), r2=v2&&(v2.rows||[]).find(x=>x.id===rowId);
+    if(!r2){ notify('البند ما عاد موجود — افتح السند من جديد','bad'); return; }
+    const put=p=>{ r2.price=p; calcTotal(r2);
+      v2.total=+(v2.rows.reduce((a,x)=>a+(+x.total||0),0)).toFixed(4);
+      v2.savedAt=new Date().toISOString(); saveInv();
+      if(TAB==='invoices'&&$('invDetail')){ const keep=window.scrollY; drawInv(); viewInv(invId,true); window.scrollTo(0,keep); } };
+    put(np);
+    logAction('تعديل سعر',v2,`${r2.item}: ${fx(old)} → ${fx(np)}${rs?' — '+rs:''}`);
+    notify(`تعدّل سعر «${r2.item}» إلى ${fx(np)}`,'ok',8000,()=>{ put(old);
+      logAction('تراجع عن تعديل سعر',v2,`${r2.item}: ${fx(np)} → ${fx(old)}`); notify('رجع السعر القديم','ok'); });
+    return;
+  }
+
   reqs.unshift({id:uid(),invId,rowId,invNo:v.no,customer:v.customer,
     item:r.item,weight:r.weight,unit:r.unit,qty:r.qty,
     oldPrice:+r.price||0,newPrice:np,reason:rs,
     by:SESSION.user,byName:SESSION.name,status:'pending',
-    at:new Date().toISOString(),t:new Date().toLocaleString('ar-JO')});
+    at:new Date().toISOString(),t:nowTxt()});
   saveReqs();
   /* إشعار لكل المدراء */
   usersList().filter(u=>u.role==='admin').forEach(a=>
@@ -3738,7 +3832,8 @@ async function approveReq(id){
   if(!r){ notify('البند محذوف','bad'); q.status='rejected'; saveReqs(); return; }
   r.price=q.newPrice; calcTotal(r);
   v.total=+(v.rows.reduce((a,x)=>a+(+x.total||0),0)).toFixed(4);
-  q.status='approved'; q.decidedAt=new Date().toLocaleString('ar-JO'); q.decidedBy=SESSION.name;
+  v.savedAt=new Date().toISOString();      /* بدونها الأجهزة الثانية بتضل على السعر القديم */
+  q.status='approved'; q.decidedAt=nowTxt(); q.decidedBy=SESSION.name;
   saveInv(); saveReqs();
   notifyUser(q.by,'وافق المدير على طلبك ✅',
     `تم تعديل سعر «${q.item}» بسند ${q.invNo} إلى ${fx(q.newPrice)}`,'ok','invoices');
@@ -3754,7 +3849,7 @@ async function rejectReq(id){
       <input id="__rr" class="mInput" placeholder="السبب">`});
   if(!ok) return;
   const why=String(((ok&&ok.vals)||{}).__rr||'').trim();
-  q.status='rejected'; q.reject=why; q.decidedAt=new Date().toLocaleString('ar-JO');
+  q.status='rejected'; q.reject=why; q.decidedAt=nowTxt();
   q.decidedBy=SESSION.name; saveReqs();
   notifyUser(q.by,'تم رفض طلبك',
     `طلب تعديل سعر «${q.item}» بسند ${q.invNo} انرفض.${why?' السبب: '+why:''}`,'bad','');
@@ -3817,9 +3912,9 @@ function pubStatusBox(){
   const anyData=rows.some(r=>r.has);
   if(!anyData) return '';
   return `<div class="pubBox">
-    <b>حالة النشر لأسبوع ${wk}:</b>
+    <b>حالة النشر لأسبوع ${dmy(wk)}:</b>
     <div class="pubRow">${rows.filter(r=>r.has).map(r=>
-      `<span class="pubTag ${r.pub?'on':'off'}" title="${r.pub?'نُشر '+esc(r.pub.at):'ما اننشر بعد'}"
+      `<span class="pubTag ${r.pub?'on':'off'}" title="${r.pub?'نُشر '+esc(ltn(r.pub.at)):'ما اننشر بعد'}"
         ${r.pub?`onclick="unpublishWeek(${jsArg(r.c)},${jsArg(wk)})"`:''}>
         ${esc(r.c)} · ${r.pub?'منشور':'مش منشور'}</span>`).join('')}</div>
     <div class="hint" style="margin:6px 0 0">«مش منشور» = الزبون لسه ما بيشوف سندات هذا الأسبوع.</div>
@@ -3846,7 +3941,7 @@ async function publishWeek(){
       <br><br><span class="mut">بيوصلهم إشعار وبيقدروا يشوفوا سنداتهم وكشفهم.</span>`});
   if(!ok) return;
 
-  const stamp=new Date().toLocaleString('ar-JO');
+  const stamp=nowTxt();
   fresh.forEach(c=>{
     pubList().push({customer:c,week:w[0],to:w[1],at:stamp,by:SESSION.name});
     /* إشعار لكل مستخدم مربوط بهذا الزبون */
@@ -3913,13 +4008,12 @@ function sectionTable(list,title,cls){
   const cols=7, noted=new Set();
 
   if(!dates.length){
-    return `<tr><th colspan="${cols}" class="secHead ${cls}">${title}</th></tr>
+    return `<tr class="secRow"><th colspan="${cols}" class="secHead ${cls}">${title}</th></tr>
       <tr><td colspan="${cols}" class="mut">لا يوجد حركة</td></tr>`;
   }
 
-  let out=`<tr><th colspan="${cols}" class="secHead ${cls}">${title}</th></tr>
-    <tr class="colHead"><th>اليوم</th><th>الصنف</th><th>الوزن</th><th>الوحدة</th>
-      <th>العدد</th><th>سعر العبوة</th><th>الإجمالي</th></tr>`;
+  let out=`<tr class="secRow"><th colspan="${cols}" class="secHead ${cls}">${title}</th></tr>
+    <tr class="colHead">${REP_COLS.map(c=>`<th>${c}</th>`).join('')}</tr>`;
 
   dates.forEach(d=>{
     const g=byDate[d];
@@ -3931,7 +4025,7 @@ function sectionTable(list,title,cls){
       /* خلية اليوم بكل صف (مش rowspan): الطباعة بتقدر تقسم اليوم على صفحتين
          بدل ما تزحلقه كامل للصفحة الجاية وتترك أول صفحة فاضية */
       out+=i===0?`<td class="dayCell ${dayCls}">
-          <b>${esc(g.day||'—')}</b><div class="dDate">${esc(d)}</div></td>`
+          <b>${esc(g.day||'—')}</b><div class="dDate">${dmy(d)}</div></td>`
         :`<td class="dayCell dCont ${dayCls}"></td>`;
       const rv=vOf.get(r), fl=adm&&rv?rowFlags(rv,r.id):[];
       const vn=rv&&rv.note&&!noted.has(rv.id)?(noted.add(rv.id),` <span class="vNote">${esc(rv.note)}</span>`):'';
@@ -3939,7 +4033,7 @@ function sectionTable(list,title,cls){
           title="${fl.length?esc(fl.map(f=>f.text).join(' • ')):'ملاحظة على هذا البند'}"
           onclick="addFlag(${jsArg(rv.id)},${jsArg(r.id)})">${FLAG_SVG}${fl.length?`<span>${fl.length}</span>`:''}</button>`:''}</td>
         <td>${esc(r.weight??'')}</td><td>${esc(r.unit||'—')}</td>
-        <td><b>${esc(r.qty??'')}</b></td><td>${fx(r.price)}</td>
+        <td><b>${esc(r.qty??'')}</b></td><td>${r.price===''||r.price==null?'—':fx(r.price)}</td>
         <td class="amt">${fx(r.total)}</td></tr>`;
     });
     /* مجموع اليوم */
@@ -3949,6 +4043,16 @@ function sectionTable(list,title,cls){
   out+=`<tr class="tot"><td colspan="6">مجموع ${title}</td><td class="amt">${fx(total)}</td></tr>`;
   return out;
 }
+
+/* راس وذيل بيتكرروا بكل صفحة مطبوعة (ما بيظهروا عالشاشة) */
+function pgHead(name,sub,cols){
+  return `<thead class="pgHead"><tr class="pgName"><th colspan="${cols.length}"><div><b>${esc(name)}</b><span>${esc(sub)}</span></div></th></tr>
+    <tr class="colHead">${cols.map(c=>`<th>${c}</th>`).join('')}</tr></thead>
+    <tfoot class="pgFoot"><tr><td colspan="${cols.length}"></td></tr></tfoot>`;
+}
+const REP_COLS=['اليوم','الصنف','الوزن','الوحدة','العدد','سعر العبوة','الإجمالي'];
+/* رقم ممكن يطلع سالب: الإشارة بتضل عالشمال (-117 مش 117-) */
+const sg=n=>`<bdi dir="ltr">${fx(n)}</bdi>`;
 
 function drawRep(){
   if(!$('repBox')) return;
@@ -3967,16 +4071,17 @@ function drawRep(){
     html+=`<div class="card watermark cust" data-cust="${esc(c)}">
       <div class="custHead">
         <h2>كشف ${esc(c)}</h2>
-        <div class="custMeta">${fRep.from} ← ${fRep.to} · ${sub.length} سند</div>
+        <div class="custMeta">من ${dmy(fRep.from)} إلى ${dmy(fRep.to)} · ${sub.length} سند</div>
         ${isAdmin()?`<button class="btn sm noprint waBtn" onclick="shareStatement(this.closest('.cust').dataset.cust,this)">${WA_SVG}<span>إرسال واتساب</span></button>
           ${fRep.cust?'':`<button class="btn sm sec noprint" onclick="printStatement(this.closest('.cust').dataset.cust)">🖨️ طباعة</button>`}`:''}
       </div>
       <div class="tw"><table class="sheet">
+        ${pgHead('كشف '+c,`من ${dmy(fRep.from)} إلى ${dmy(fRep.to)}`,REP_COLS)}
         <tbody>
         ${sectionTable(o,'سند إخراج','so')}
         ${sectionTable(i,'سند إدخال','si')}
         <tr class="net"><td colspan="6">الصافي النهائي (إخراج − إدخال)</td>
-          <td class="amt">${fx(to-ti)}</td></tr>
+          <td class="amt">${sg(to-ti)}</td></tr>
         </tbody>
       </table></div>
     </div>`;
@@ -4018,15 +4123,14 @@ function drawRep(){
         <td class="name">${esc(a.item)}</td><td>${esc(a.size??'')}</td><td>${esc(a.unit||'—')}</td>
         <td>${a.outQ||''}</td><td class="vOut">${a.outV?fx(a.outV):''}</td>
         <td>${a.inQ||''}</td><td class="vIn">${a.inV?fx(a.inV):''}</td>
-        <td class="amt"><b>${fx(a.outV-a.inV)}</b></td></tr>`).join('')}</tbody>
+        <td class="amt"><b>${sg(a.outV-a.inV)}</b></td></tr>`).join('')}</tbody>
     </table></div></details>`:'';
 
   $('repBox').innerHTML=`
   <div class="card statementHeader">
     <img class="reportLogo" src="${BADGE}" alt="ALMEFLEH">
-    <div><h2 style="margin:0;color:var(--g)">${one?`كشف ${esc(one)} ${dm(fRep.to).replace('-','/')}`:'كشف حركة المستودع'}</h2>
-      <div class="hint" style="margin:2px 0 0">الفترة ${fRep.from} إلى ${fRep.to}
-        ${fRep.cust?' · '+esc(fRep.cust):' · كل الزباين'}</div></div>
+    <div><h2 style="margin:0;color:var(--g)">${one?`كشف ${esc(one)} ${dm(fRep.to).replace('-','/')}`:'كشوفات كل الزباين'}</h2>
+      <div class="hint" style="margin:2px 0 0">الفترة من ${dmy(fRep.from)} إلى ${dmy(fRep.to)}</div></div>
   </div>
   <div class="totals">
     <div class="stat"><span>عدد السندات</span><b>${L.length}</b>
@@ -4035,11 +4139,11 @@ function drawRep(){
       <div class="sub">${delta(gOut,pOut)} عن ${fx(pOut)}</div></div>
     <div class="stat"><span>إجمالي الإدخال</span><b class="vIn">${fx(gIn)}</b>
       <div class="sub">${delta(gIn,pIn)} عن ${fx(pIn)}</div></div>
-    <div class="stat big"><span>الصافي العام</span><b>${fx(gOut-gIn)}</b>
-      <div class="sub">${delta(gOut-gIn,pOut-pIn)} عن ${fx(pOut-pIn)}</div></div>
+    <div class="stat big"><span>الصافي العام</span><b>${sg(gOut-gIn)}</b>
+      <div class="sub">${delta(gOut-gIn,pOut-pIn)} عن ${sg(pOut-pIn)}</div></div>
   </div>
-  <div class="hint noprint" style="margin:-6px 2px 10px">
-    المقارنة مع الفترة السابقة: ${pf} ← ${pt}</div>
+  <div class="hint noprint" style="margin:-8px 2px 0">
+    المقارنة مع الفترة السابقة: من ${dmy(pf)} إلى ${dmy(pt)}</div>
   ${aggHtml}${html||(isAdmin()
       ? '<div class="card">لا يوجد حركة بهذه الفترة.</div>'
       : `<div class="card waitBox"><div class="waitIcon">🔒</div>
@@ -4059,7 +4163,12 @@ function repTitle(c){
    طول الوقت، فبيطلع الاسم حتى لو الطباعة من قائمة المتصفح أو Ctrl+P */
 const APP_TITLE=document.title;
 function screenTitle(){
-  return SESSION&&TAB==='report'?repTitle(isAdmin()?fRep.cust:myCustomer()):APP_TITLE;
+  if(!SESSION) return APP_TITLE;
+  if(TAB==='report') return repTitle(isAdmin()?fRep.cust:myCustomer());
+  const v=TAB==='invoices'&&invOpen&&invoices.find(x=>x.id===invOpen);
+  if(v) return fileSafe(`سند ${v.voucher} ${String(v.no||'').replace(/\/CK$/,'')} ${v.customer} بتاريخ ${dm(v.date)}`);
+  if(TAB==='ledger'&&ledClient) return fileSafe(`كشف حساب ${ledClient} بتاريخ ${dm(ymd(new Date()))}`);
+  return APP_TITLE;
 }
 /* الموبايل بيبعت afterprint أول ما تفتح شاشة الطباعة (قبل ما ينحفظ الملف). إذا وصل بكير
    ما منرجّع إشي لحد ما يرجع المستخدم يكبس بالصفحة (أو دقيقة) */
@@ -4105,8 +4214,9 @@ function loadScript(src){
     document.head.appendChild(el);
   });
 }
-/* يرسم عنصر لصفحات A4 بدون ما يقص صف جدول بالنص */
-async function elToPdf(el){
+/* يرسم عنصر لصفحات A4 بدون ما يقص صف جدول بالنص.
+   head = شريط (اسم الزبون والفترة) بيتكرر من الصفحة الثانية وطالع */
+async function elToPdf(el,head){
   await loadScript('https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js');
   await loadScript('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js');
   try{ if(document.fonts&&document.fonts.ready) await document.fonts.ready; }catch(e){}
@@ -4115,15 +4225,17 @@ async function elToPdf(el){
   const sx=window.scrollX, sy=window.scrollY;
   window.scrollTo(0,0);
   try{
-    const SC=2, M=8, PW=210-2*M, PH=297-2*M;             /* مم */
+    const SC=2, M=8, PW=210-2*M, PH=297-2*M-5;           /* مم — آخر 5 لرقم الصفحة */
     const W=el.offsetWidth, H=el.offsetHeight, pageH=W*PH/PW;
+    const headPic=head?await window.html2canvas(head,{scale:SC,backgroundColor:'#ffffff',logging:false,scrollX:0,scrollY:0}):null;
+    const headH=headPic?headPic.height/SC:0;
     /* نقاط القطع المسموحة: نهاية كل صف/ترويسة */
     const box=el.getBoundingClientRect(), top=box.top;
     const cuts=[...el.querySelectorAll('tr,.statementHeader,.custHead')]
       .map(e=>e.getBoundingClientRect().bottom-top).sort((a,b)=>a-b);
     const starts=[0];
-    for(let y=0; H-y>pageH; ){
-      const lim=y+pageH;
+    for(let y=0; H-y>pageH-(y?headH:0); ){
+      const lim=y+pageH-(y?headH:0);
       const c=cuts.filter(b=>b>y+40&&b<=lim).pop()||lim;
       starts.push(c); y=c;
     }
@@ -4148,7 +4260,10 @@ async function elToPdf(el){
       g.fillStyle='#fff'; g.fillRect(0,0,part.width,part.height);
       g.drawImage(chunk,0,Math.round((y0-c0)*SC),chunk.width,part.height,0,0,part.width,part.height);
       if(i) pdf.addPage();
-      pdf.addImage(part.toDataURL('image/jpeg',0.92),'JPEG',M,M,PW,(y1-y0)*PW/W);
+      const top0=i&&headPic?headH*PW/W:0;
+      if(top0) pdf.addImage(headPic.toDataURL('image/jpeg',0.92),'JPEG',M,M,PW,top0);
+      pdf.addImage(part.toDataURL('image/jpeg',0.92),'JPEG',M,M+top0,PW,(y1-y0)*PW/W);
+      pdf.setFontSize(9); pdf.setTextColor(110); pdf.text(`${i+1} / ${starts.length}`,105,292,{align:'center'});
     }
     return pdf.output('blob');
   }finally{
@@ -4177,22 +4292,24 @@ async function shareStatement(c,btn){
   const wrap=document.createElement('div');
   wrap.className='pdfMode'; wrap.dir='rtl';
   wrap.innerHTML=`<div class="statementHeader"><img class="reportLogo" src="${BADGE}" alt="ALMEFLEH">
-    <div><h2 style="margin:0;color:var(--g)">كشف حركة المستودع — ${esc(c)}</h2>
-    <div class="hint" style="margin:2px 0 0">الفترة ${fRep.from} إلى ${fRep.to}</div></div></div>`;
+    <div><h2 style="margin:0">كشف ${esc(c)} ${dm(fRep.to).replace('-','/')}</h2>
+    <div class="hint" style="margin:2px 0 0">الفترة من ${dmy(fRep.from)} إلى ${dmy(fRep.to)}</div></div></div>`;
   const clone=card.cloneNode(true);
-  clone.querySelectorAll('.noprint,button').forEach(e=>e.remove());
+  clone.querySelectorAll('.noprint,button,.pgHead,.pgFoot,.custHead').forEach(e=>e.remove());
   wrap.appendChild(clone);
+  const head=document.createElement('div'); head.className='pdfMode pdfHead'; head.dir='rtl';
+  head.innerHTML=`<div><b>كشف ${esc(c)}</b><span>من ${dmy(fRep.from)} إلى ${dmy(fRep.to)}</span></div>`;
   /* أعلى الصفحة وورا المحتوى — html2canvas بيرسمه صح هون (خارج الشاشة بيطلع فاضي) */
   const hold=document.createElement('div'); hold.className='pdfHold';
-  hold.appendChild(wrap); document.body.appendChild(hold);
+  hold.appendChild(wrap); hold.appendChild(head); document.body.appendChild(hold);
   try{
-    const blob=await elToPdf(wrap);
+    const blob=await elToPdf(wrap,head);
     const name=`${repTitle(c)}.pdf`;
     const file=new File([blob],name,{type:'application/pdf'});
     const L=repList().filter(v=>v.customer===c);
     const o=L.filter(v=>v.voucher==='إخراج').reduce((a,v)=>a+v.total,0);
     const i=L.filter(v=>v.voucher==='إدخال').reduce((a,v)=>a+v.total,0);
-    const text=`كشف ${c} — ${fRep.from} ← ${fRep.to}\nالإخراج ${fx(o)} · الإدخال ${fx(i)} · الصافي ${fx(o-i)}`;
+    const text=`كشف ${c} — من ${dmy(fRep.from)} إلى ${dmy(fRep.to)}\nالإخراج ${fx(o)} · الإدخال ${fx(i)} · الصافي ${fx(o-i)}`;
     const share=()=>navigator.share({files:[file],title:name,text});
     if(navigator.canShare && navigator.canShare({files:[file]})){
       try{ await share(); }
@@ -4369,7 +4486,7 @@ async function delItem(ix){
   const copy={...it};
   items.splice(ix,1); saveItems(); drawItems();
   trash.unshift({id:uid(),kind:'item',index:ix,label:`صنف ${copy.name}`,payload:copy,
-    at:new Date().toISOString(),t:new Date().toLocaleString('ar-JO')});
+    at:new Date().toISOString(),t:nowTxt()});
   if(trash.length>50) trash.length=50; saveTrash();
   const tid=trash[0].id;
   notify(`انحذف الصنف ${copy.name}`,'warn',9000,()=>{ restoreTrash(tid); drawItems();
@@ -4389,16 +4506,14 @@ function exportItems(){
 function vSettings(){
   if(TAB!=='settings'){ return; }
   const days=settings.lastBackup?Math.floor((Date.now()-new Date(settings.lastBackup))/864e5):null;
-  const warn=days===null||days>=7;
   $('view').innerHTML=`
-  <div class="card" style="${warn?'border:2px solid #f0c000':''}">
+  <div class="card">
     <h2>💾 النسخ الاحتياطي</h2>
-    <p class="hint">بياناتك محفوظة داخل هذا المتصفح فقط. لو انمسح المتصفح أو تغيّر الجهاز بتضيع.
-      <b>نزّل نسخة كل أسبوع</b> واحتفظ فيها بمكان آمن.</p>
-    <div class="${warn?'note':'okbox'}">
-      ${settings.lastBackup?`آخر نسخة احتياطية: <b>${new Date(settings.lastBackup).toLocaleDateString('ar-JO')}</b> (قبل ${days} يوم)`
-        :'<b>⚠️ ما أخذت أي نسخة احتياطية لحد الآن.</b>'}
-      ${warn?'<br>الوقت مناسب تنزّل نسخة جديدة.':''}
+    <p class="hint">بياناتك محفوظة على السحابة وعلى هذا الجهاز، وبتنعمل نسخة احتياطية مشفّرة لحالها كل ليلة
+      وبتضل 90 يوم. النسخة اليدوية زيادة أمان: نزّلها وقت ما بدك واحتفظ فيها عندك.</p>
+    <div class="okbox">
+      ${settings.lastBackup?`آخر نسخة نزّلتها بإيدك: <b>${new Date(settings.lastBackup).toLocaleDateString(LOC)}</b> (قبل ${days} يوم)`
+        :'ما نزّلت نسخة بإيدك لحد الآن.'}
     </div>
     <label class="chkRow"><input type="checkbox" id="autoDl" ${settings.autoDownload===true?'checked':''}
       onchange="settings.autoDownload=this.checked;saveSet();notify(this.checked?'رح تنزل نسخة تلقائية كل يوم':'وقّفت التنزيل التلقائي — بتضل لقطة داخلية','ok')">
@@ -4440,7 +4555,7 @@ function vSettings(){
               : '<span class="mut">—</span>'}</td>
         <td style="font-size:11.5px">
           ${byUser?`<span class="byUser">غيّرها بنفسه</span>`:'<span class="mut">المدير</span>'}
-          ${u.changedAt?`<div class="mut" style="font-size:10.5px">${esc(u.changedAt)}</div>`:''}</td>
+          ${u.changedAt?`<div class="mut" style="font-size:10.5px">${esc(ltn(u.changedAt))}</div>`:''}</td>
         <td>${u.role==='admin'?'<span class="roleTag">مدير</span>':'زبون'}</td>
         <td>${esc(u.customer||'—')}</td>
         <td>
@@ -4521,7 +4636,7 @@ function vSettings(){
     <p class="hint">آخر ٥٠ عملية حذف. الاسترجاع بيرجّع العنصر مكانه.</p>
     ${trash.length?`<div class="tw" style="max-height:280px;overflow:auto"><table>
       <thead><tr><th>الوقت</th><th>العنصر</th><th></th></tr></thead><tbody>
-      ${trash.map(t=>`<tr><td style="font-size:12px">${esc(t.t)}</td>
+      ${trash.map(t=>`<tr><td style="font-size:12px">${esc(ltn(t.t))}</td>
         <td class="name">${esc(t.label)}</td>
         <td><button class="btn sm" onclick="undoTrash(${jsArg(t.id)})">استرجاع</button></td></tr>`).join('')}
       </tbody></table></div>
@@ -4547,7 +4662,7 @@ function vSettings(){
     <p class="hint">كل إنشاء وتعديل وحذف مسجّل هون.</p>
     <div class="tw" style="max-height:320px;overflow:auto"><table>
     <thead><tr><th>الوقت</th><th>العملية</th><th>السند</th><th>الزبون</th><th>التفاصيل</th></tr></thead>
-    <tbody>${logs.slice(0,120).map(l=>`<tr><td style="font-size:12px">${esc(l.t)}</td>
+    <tbody>${logs.slice(0,120).map(l=>`<tr><td style="font-size:12px">${esc(ltn(l.t))}</td>
       <td>${esc(l.type)}</td><td>${esc(l.invoice)}</td><td>${esc(l.customer)}</td>
       <td style="text-align:right;font-size:12.5px">${esc(l.details)}</td></tr>`).join('')
       ||'<tr><td colspan="5">لا يوجد</td></tr>'}</tbody></table></div>
@@ -4615,7 +4730,7 @@ async function addUser(){
   const pw=tempPw();
   usersList().push(Object.assign({id:uid(),user,name,role:'customer',customer:cust,
     shown:pw,setBy:'المدير',
-    changedAt:new Date().toLocaleString('ar-JO'),mustChange:true},await makePw(pw)));
+    changedAt:nowTxt(),mustChange:true},await makePw(pw)));
   saveSet(); vSettings();
   say('تم إنشاء الحساب',
     `<b>${esc(name)}</b><br><br>
@@ -4632,7 +4747,7 @@ async function resetPw(id){
   if(!ok) return;
   const pw=tempPw();
   Object.assign(u,await makePw(pw)); u.mustChange=true;
-  u.shown=pw; u.setBy='المدير'; u.changedAt=new Date().toLocaleString('ar-JO');
+  u.shown=pw; u.setBy='المدير'; u.changedAt=nowTxt();
   saveSet();
   say('كلمة السر الجديدة',
     `<b>${esc(u.name||u.user)}</b><br><br>
@@ -4683,13 +4798,7 @@ function saveGen(){
 }
 
 /* مؤشر الاتصال: التحليل الذكي والصور بيحتاجوا إنترنت */
-function paintNet(){
-  const d=$('netDot'); if(!d) return;
-  const on=navigator.onLine!==false;
-  d.className='netDot '+(on?'on':'off');
-  d.title=on?'متصل بالإنترنت':'غير متصل — التحليل الذكي والصور مش متاحين';
-  d.textContent=on?'● متصل':'● غير متصل';
-}
+function paintNet(){ paintStatus(); }
 window.addEventListener('online',()=>{paintNet();notify('رجع الإنترنت ✅','ok');});
 window.addEventListener('offline',()=>{paintNet();notify('انقطع الإنترنت — «اقرأ الرسايل» بيضل شغّال','warn',5000);});
 function backupPayload(){
@@ -4727,8 +4836,6 @@ function autoBackup(){
     if(settings.autoDownload===true){
       dl(`نسخة_تلقائية_${today}.json`,snap.data,'application/json;charset=utf-8;');
       notify('📦 نزلت نسخة احتياطية تلقائية لليوم','ok',5000);
-    }else{
-      notify('📦 انحفظت لقطة احتياطية داخلية لليوم','ok',4000);
     }
   }catch(e){}
 }
@@ -5017,7 +5124,6 @@ initNav();
   }catch(e){}
   if(SESSION) buildTabs();
   render();
-  markSaved();
 })();
 IDB_READY.then(()=>setTimeout(autoBackup,900));
 setTimeout(recoverDraft,500);
@@ -5060,14 +5166,14 @@ const FIREBASE_CONFIG = {
 'use strict';
 
 /* لو ما في إنترنت أول تحميل — النظام بيشتغل محلي براحته */
-if (typeof firebase === 'undefined') { setTimeout(()=>fbBadge('☁️ محلي — فايربيس مش محمّل','off'),300); }
+if (typeof firebase === 'undefined') { setTimeout(()=>fbBadge('شغال على الجهاز','warn','ما وصلنا للسحابة. شغلك محفوظ على هذا الجهاز — حدّث الصفحة لما يرجع النت.'),300); }
 
 const FB_CHUNK = 200000;            /* حرف/مستند — سقف فايرستور ~1MB والعربي 3 بايت */
 const FB_COL   = 'wh_sync';         /* اسم المجموعة بفايرستور */
 const RETRY_MS = 15000, RETRY_MAX = 8;
 
 const FB = { ready:false, db:null, col:null, uiT:null, tries:0, retry:{},
-             last:{}, nChunks:{}, cache:{}, timers:{},
+             last:{}, nChunks:{}, cache:{}, timers:{}, fly:0,
              outbox:new Set(),           /* مفاتيح محفوظة محليًا قبل ما نجهز */
              pending:new Set(),          /* حفظات بتستنى مهلة الدفع (900ms) */
              syncIds:{},                 /* آخر IDs معروفة متزامنة لكل مفتاح قابل للدمج */
@@ -5166,20 +5272,15 @@ function fbMerge(local,remote,tom,k){
   return out;
 }
 
-/* شارة الحالة بالترويسة بجانب مؤشر الإنترنت */
+/* حالة السحابة ← مؤشر الترويسة (paintStatus) */
 function fbBadge(txt,cls,title){
-  try{
-    let d=document.getElementById('clDot');
-    if(!d){
-      const n=document.getElementById('netDot');
-      if(!n) return;
-      n.insertAdjacentHTML('afterend',' <span id="clDot" class="netDot"></span>');
-      d=document.getElementById('clDot');
-    }
-    d.className='netDot '+(cls||'');
-    d.textContent=txt;
-    d.title=title||'';
-  }catch(e){}
+  try{ HS.txt=txt; HS.cls=cls||''; HS.tip=title||''; paintStatus(); }catch(e){}
+}
+/* «متصل ومحفوظ» بس لما ما يكون في حفظة بالطريق أو معلّقة */
+function fbOK(){
+  if(FB.ready&&(FB.pending.size||FB.fly)) return;
+  if(FB.ready&&FB.outbox.size) return fbBadge('محفوظ على الجهاز','warn','في حفظة لسه ما وصلت السحابة — بترفع لحالها.');
+  fbBadge('متصل ومحفوظ','on','كل شغلك محفوظ على السحابة وعلى هذا الجهاز');
 }
 
 /* خصوصية: مثل ملف النسخة الاحتياطية بالضبط — ما بنرفع للسحابة
@@ -5246,13 +5347,15 @@ function fbPush(k){
   }
   if(!FB.ready){ FB.outbox.add(k); return; }
   clearTimeout(FB.timers[k]);
-  FB.pending.add(k);
+  FB.pending.add(k); FB.outbox.delete(k);
+  fbBadge('جاري الحفظ…','busy','بيرفع آخر تعديل على السحابة');
   FB.timers[k]=setTimeout(()=>{
-    FB.pending.delete(k);
-    fbPushNow(k).then(()=>{ FB.retry[k]=0; }).catch(e=>{
+    FB.pending.delete(k); FB.fly++;
+    fbPushNow(k).then(()=>{ FB.fly--; FB.retry[k]=0; fbOK(); }).catch(e=>{
+      FB.fly--;
       console.warn('fb push',k,e);
       delete FB.last[k];                          /* خلينا المحاولة الجاية تعيد */
-      fbBadge('☁️ تعذّر الرفع — شغال محلي','off','آخر فشل: '+String(e&&e.message||e));
+      fbBadge('محفوظ على الجهاز','warn','ما وصل السحابة لسه، وبنعيد المحاولة لحالنا. السبب: '+String(e&&e.message||e));
       /* حفظ من جهازين بنفس اللحظة: الـ transaction ممكن يفشل بعد محاولاته — كان الحفظ يضيع لحد
          التعديل الجاي. هلأ بنعيد المحاولة لحالنا (2ث، 4ث، 8ث…) لحد 6 مرات */
       const n=FB.retry[k]=(FB.retry[k]||0)+1;
@@ -5329,7 +5432,7 @@ async function fbPushNow(k){
       else if(diff>0) notify(`☁️ انضاف ${diff} سجل من جهاز ثاني`,'ok',3500);
       if(k===LS.dead) fbApplyDead(true);
     }
-    fbBadge('☁️ متصل','on','المزامنة السحابية شغالة');
+    fbOK();
     return;
   }
 
@@ -5343,15 +5446,22 @@ async function fbPushNow(k){
       k,json,parts,oldN);
   });
   FB.last[k]=json; FB.nChunks[k]=n;
-  fbBadge('☁️ متصل','on','المزامنة السحابية شغالة');
+  fbOK();
 }
 
 function fbFlushPending(){
   if(!FB.ready || !FB.pending.size) return;
   const ks=[...FB.pending]; FB.pending.clear();
   ks.forEach(k=>{ clearTimeout(FB.timers[k]);
-    fbPushNow(k).catch(e=>{ console.warn('fb flush',k,e); delete FB.last[k]; FB.outbox.add(k); }); });
+    fbPushNow(k).then(fbOK).catch(e=>{ console.warn('fb flush',k,e); delete FB.last[k]; FB.outbox.add(k); }); });
 }
+/* حفظة فشلت كل محاولاتها (نت مقطوع كم دقيقة) كانت تستنى التعديل الجاي. هسا بتترفع
+   أول ما يرجع الإنترنت */
+window.addEventListener('online',()=>{
+  if(!FB.ready) return;
+  const l=new Set([...FB.outbox,...Object.keys(FB.retry).filter(k=>FB.retry[k]>0)]);
+  l.forEach(k=>{ FB.retry[k]=0; fbPush(k); });
+});
 document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='hidden') fbFlushPending(); });
 window.addEventListener('pagehide',fbFlushPending);
 
@@ -5482,7 +5592,7 @@ async function invPushOnce(){
     part.forEach(w=>{ INVS.sent[w.id]=w.s; if(w.s===''){ INVS.del[w.id]=w.i; tom.delete(w.id); } });
     invStateSave();
   }
-  if(W.length) fbBadge('☁️ متصل','on','المزامنة السحابية شغالة');
+  if(W.length) fbOK();
 }
 let invChain=Promise.resolve();
 function invPushNow(){ const p=invChain.then(invPushOnce); invChain=p.catch(()=>{}); return p; }
@@ -5549,7 +5659,7 @@ function fbRefreshUI(){
 
 /* ---------- الإقلاع (مع إعادة محاولة) ---------- */
 async function fbBootOnce(){
-  fbBadge('☁️ بيتصل…','','جاري الاتصال بفايربيس');
+  fbBadge('بيتصل…','busy','جاري الاتصال بالسحابة');
   try{ firebase.initializeApp(FIREBASE_CONFIG); }catch(e){}
   /* اختبار محلي بس: على localhost مع wh_fb_emu بنشتغل على محاكي فايرستور، مش السحابة الحقيقية */
   let EMU=null;
@@ -5569,7 +5679,7 @@ async function fbBootOnce(){
   FB.col=FB.db.collection(FB_COL);
 
   /* 1) سحبة أولى كاملة (تعادل استرجاع نسخة احتياطية لحظية) */
-  fbBadge('☁️ بيسحب البيانات…');
+  fbBadge('بيحدّث البيانات…','busy','بيسحب آخر التعديلات من السحابة');
   /* الفهارس بس (_m) — مستندات السندات ما بننزّلها كلها كل مرة */
   const msnap=await Promise.race([FB.col.where('t','>=',0).get(), fbTimeout(20000)]);
   const metas={};
@@ -5630,7 +5740,7 @@ async function fbBootOnce(){
   /* 3) استماع لحظي: أي حفظ من جهاز ثاني بيظهر عندك فورًا */
   const onErr=err=>{
     console.warn('fb listen',err);
-    fbBadge('☁️ انقطع — شغال محلي','off',String(err&&err.message||err));
+    fbBadge('انقطع الاتصال','warn','شغلك محفوظ على هذا الجهاز. السبب: '+String(err&&err.message||err));
   };
   /* الفهارس: مجموعة تغيّرت من جهاز ثاني ← منسحب قطعها بس */
   FB.col.where('t','>=',0).onSnapshot(qs=>{
@@ -5642,7 +5752,7 @@ async function fbBootOnce(){
       FB.metaT[k]=x.t; FB.cache[id]={chunks:x.chunks||1,len:x.len||0};
       fbPullBlob(k,x.t,0);
     });
-    fbBadge('☁️ متصل','on','المزامنة السحابية شغالة');
+    fbOK();
   },onErr);
   /* السندات: بس اللي بيتغيّر من هلأ ورايح */
   FB.col.where('t','>',firebase.firestore.Timestamp.fromMillis(Math.max(0,INVS.since-10*60*1000))).onSnapshot(qs=>{
@@ -5653,26 +5763,26 @@ async function fbBootOnce(){
     if(r.added) notify(`☁️ وصلك ${r.added} سند جديد من جهاز ثاني`,'ok',3500);
   },onErr);
 
-  fbBadge('☁️ متصل','on','المزامنة السحابية شغالة');
+  fbOK();
   if(applied||seeds.length||flush.length)
     notify('☁️ المزامنة السحابية فعّالة — بياناتك محدّثة على كل الأجهزة','ok',4500);
 }
 
 async function fbBoot(){
   if(!fbCfgOK()){
-    fbBadge('☁️ محلي','','المزامنة غير مفعّلة بعد — عبّي FIREBASE_CONFIG بالكود');
+    fbBadge('شغال على الجهاز','warn','المزامنة غير مفعّلة بعد — عبّي FIREBASE_CONFIG بالكود');
     return;
   }
   for(FB.tries=1; FB.tries<=RETRY_MAX; FB.tries++){
     try{ await fbBootOnce(); return; }
     catch(e){
       console.warn('fb boot try '+FB.tries,e);
-      fbBadge('☁️ بحاول من جديد…','off',
+      fbBadge('بعيد الاتصال…','busy',
         'محاولة '+FB.tries+' من '+RETRY_MAX+' — '+String(e&&e.message||e));
       await new Promise(r=>setTimeout(r,RETRY_MS));
     }
   }
-  fbBadge('☁️ تعذّر الاتصال — النظام شغال محلي','off',
+  fbBadge('شغال على الجهاز','warn',
     'تعذّر الاتصال بفايربيس بعد '+RETRY_MAX+' محاولات. بياناتك محفوظة محليًا — حدّث الصفحة لما يرجع النت.');
 }
 
@@ -5693,7 +5803,7 @@ if(typeof save==='function' && !window.__fbWrapped){
 if(typeof firebase !== 'undefined'){
   IDB_READY.then(()=>fbBoot()).catch(e=>{
     console.warn('fb boot',e);
-    fbBadge('☁️ خطأ — النظام شغال محلي','off',String(e&&e.message||e));
+    fbBadge('شغال على الجهاز','warn','السبب: '+String(e&&e.message||e));
   });
 }
 
